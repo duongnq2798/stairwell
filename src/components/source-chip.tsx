@@ -9,7 +9,7 @@ export function SourceChip({ id, sources }: { id: string | null | undefined; sou
   return (
     <a
       href={`#${s.id}`}
-      className="ledger inline-flex items-center rounded border border-line px-1 text-[0.6875rem] leading-4 text-muted no-underline align-middle hover:border-accent hover:text-accent"
+      className="ledger inline-flex items-center rounded border border-line px-1 text-[0.6875rem] leading-4 text-muted no-underline align-middle hover:border-exit hover:text-exit"
       title={`${s.label} · ${s.endpoint} · ${s.fetchedAt}`}
     >
       {short}

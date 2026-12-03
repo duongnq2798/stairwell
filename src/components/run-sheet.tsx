@@ -281,7 +281,7 @@ function NextStep({ plan, option, index, ledgerKeyValue, ledger }: { plan: Plan;
                 <span>to sell this step from your own wallet. You sign every step; Stairwell never holds keys or funds.</span>
               </div>
             ) : phase.k === "idle" ? (
-              <HoldButton label={`Hold to sell step ${index + 1}`} disabled={!live} hint={live ? "Press and hold, or press Enter. Your wallet asks you to approve it." : "Re-quote first: the step is built from a fresh quote."} onConfirm={() => void run()} />
+              <HoldButton label={`Hold to take step ${index + 1}`} disabled={!live} hint={live ? "Press and hold, or press Enter. Your wallet asks you to approve it." : "Re-quote first: the step is built from a fresh quote."} onConfirm={() => void run()} />
             ) : (
               <p className="flex items-center gap-3 text-lead text-ink">
                 <span aria-hidden="true" className="size-2.5 animate-pulse rounded-full bg-exit" />

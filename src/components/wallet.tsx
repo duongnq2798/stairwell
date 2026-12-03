@@ -154,8 +154,8 @@ export function ConnectButton() {
   if (address) {
     return (
       <div className="flex items-center gap-3 text-small">
-        <Link href={`/w/${address}`} className="inline-flex items-center gap-2 text-ink hover:text-accent">
-          <span aria-hidden="true" className="size-2 rounded-full" style={{ background: "var(--color-solid)" }} />
+        <Link href={`/w/${address}`} className="inline-flex items-center gap-2 text-ink hover:text-exit">
+          <span aria-hidden="true" className="size-2 rounded-full" style={{ background: "var(--color-exit)" }} />
           Your report
         </Link>
         <button type="button" onClick={() => void disconnect()} className="text-muted hover:text-ink">
@@ -177,7 +177,7 @@ export function ConnectButton() {
           href="https://phantom.com/download"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center whitespace-nowrap rounded-pill border border-line-strong px-4 text-small text-ink hover:border-accent"
+          className="inline-flex h-10 items-center whitespace-nowrap rounded-pill border border-line-strong px-4 text-small text-ink hover:border-exit"
         >
           Get a Solana wallet ↗
         </a>
@@ -187,7 +187,7 @@ export function ConnectButton() {
           onClick={choose}
           aria-expanded={wallets.length > 1 ? open : undefined}
           disabled={status === "connecting"}
-          className="inline-flex h-10 items-center rounded-pill border border-line-strong px-4 text-small text-ink hover:border-accent disabled:opacity-60"
+          className="inline-flex h-10 items-center rounded-pill border border-line-strong px-4 text-small text-ink hover:border-exit disabled:opacity-60"
         >
           {status === "connecting" ? "Check your wallet…" : "Connect wallet"}
         </button>
@@ -213,7 +213,7 @@ export function ConnectButton() {
         </ul>
       )}
       {error && (
-        <p role="status" className="absolute right-0 mt-2 w-64 text-right text-caption text-cracking">
+        <p role="status" className="absolute right-0 mt-2 w-64 text-right text-caption text-jump">
           {error}
         </p>
       )}

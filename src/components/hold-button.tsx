@@ -96,12 +96,12 @@ export function HoldButton({
         onKeyUp={onKeyUp}
         onClick={onClick}
         onContextMenu={(e) => e.preventDefault()}
-        className={`hold-button relative isolate h-14 w-full select-none overflow-hidden rounded-pill bg-accent px-6 text-lead text-accent-ink touch-none disabled:opacity-50 ${
+        className={`hold-button relative isolate h-14 w-full select-none overflow-hidden rounded-pill bg-exit px-6 text-lead text-exit-ink touch-none disabled:opacity-50 ${
           shake ? "hold-shake" : ""
         }`}
         data-holding={holding || undefined}
       >
-        <span aria-hidden="true" className="hold-fill absolute inset-0 -z-10 origin-left bg-ice-top/25" />
+        <span aria-hidden="true" className="hold-fill absolute inset-0 -z-10 origin-left bg-white/25" />
         <span className="relative">{label}</span>
       </button>
       <p id={hintId} className="mt-2 text-caption text-muted">
