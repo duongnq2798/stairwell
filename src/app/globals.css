@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+/* Stairwell design tokens: a concrete stairwell lit by an exit sign. The framework palette is replaced, not extended. */
+@theme {
+  --color-*: initial;
+  --color-concrete: #edebe6;
+  --color-surface: #fbfaf7;
+  --color-sunk: #e4e1da;
+  --color-deep: #d9d5cc;
+  --color-ink: #151513;
+  --color-muted: #55534d;
+  --color-exit: #0a6640;
+  --color-exit-ink: #ffffff;
+  --color-exit-soft: #d8ebe0;
+  --color-fog: #b8730a;
+  --color-fog-soft: #f4e3c4;
+  --color-caution: #7f4c00;
+  --color-jump: #a3301c;
+  --color-jump-soft: #f3dcd5;
+  --color-line: #d4d0c7;
+  --color-line-strong: #7a766d;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-display: "Overpass Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-body: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+  --text-body--line-height: 1.6;
+  --text-lead: clamp(1.125rem, 1.04rem + 0.4vw, 1.3125rem);
+  --text-lead--line-height: 1.5;
+  --text-title: clamp(1.375rem, 1.24rem + 0.6vw, 1.75rem);
+  --text-title--line-height: 1.2;
+  --text-h2: clamp(1.75rem, 1.5rem + 1.1vw, 2.5rem);
+  --text-h2--line-height: 1.08;
+  --text-h1: clamp(2.25rem, 1.6rem + 2.8vw, 4.25rem);
+  --text-h1--line-height: 1;
+
+  --radius-card: 0.875rem;
+  --radius-pill: 999px;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --dur-quick: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  color-scheme: light;
+}
+
+html {
+  background: var(--color-concrete);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+p {
+  text-wrap: pretty;
+}
+
+/* Ledger voice: the machine and the outside world speak in mono, tabular figures. */
+.ledger {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Exit-sign label: the signage voice for small eyebrows. Used sparingly. */
+.sign {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-caption);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-exit);
+  outline-offset: 2px;
+}
+
+a {
+  text-underline-offset: 0.2em;
+}
+
+/* Hold ritual */
+.hold-fill {
+  transform: scaleX(0);
+}
+[data-holding] .hold-fill {
+  transform: scaleX(1);
+  transition: transform 600ms linear;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hold-shake {
+    animation: hold-shake 320ms var(--ease-out-expo);
+  }
+  .press:active {
+    transform: scale(0.98);
+  }
+  .draw-stairs {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 900ms var(--ease-out-expo) 120ms forwards;
+  }
+  .fade-in {
+    opacity: 0;
+    animation: fade 420ms var(--ease-out-expo) 500ms forwards;
+  }
+}
+@keyframes hold-shake {
+  20% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 1;
+  }
+}
+
+.skeleton {
+  background: var(--color-sunk);
+  border-radius: 0.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
