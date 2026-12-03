@@ -18,12 +18,12 @@ You hold a position and want out. A price screen says it's worth $250k. Selling 
 
 Every plan opens with **In plain words**: three sentences from the same numbers (what selling at once pays and loses, in cents of every dollar; what the stairs pay; the catch, with the replay result). Jargon (pool, price impact, replay, VWAP, vault…) is a dotted word with a one-line meaning, and `/method` lists them all under *Words we use*. Every figure carries a chip (CG, JUP) that links to the API call it came from, and each plan can be downloaded as JSON.
 
-Found live on 3 Dec 2026 at about 07:00 UTC, as in the demo video (quotes move, so the live page will differ): selling **$250k of BONK** at once was quoted at **$92.1k (−63%)**; **16 steps** over about 6.5 days at a 10% pace were quoted at **$248.8k (−0.5%)**. The stairs lose to the jump only if BONK's average sale price falls about 63% during the walk; none of 2,005 hourly starts in the last 90 days did. For **$10k of JUP** the answer is the opposite: the stairs save only $7, not worth the extra transaction, so Stairwell says jump.
+Found live on 3 Dec 2026 at about 09:20 UTC, as in the demo video (quotes move, so the live page will differ): selling **$250k of BONK** at once was quoted at **$89.1k (−64%)**: you'd lose 64 cents of every dollar; **16 steps** over about 6.5 days at a 10% pace were quoted at **$246.5k (−1.4%)**. The stairs lose to the jump only if BONK's average sale price falls about 64% during the walk; none of 2,005 hourly starts in the last 90 days did. For **$10k of JUP** the answer is the opposite: the stairs save only $7.05, not worth the extra transaction, so Stairwell says jump.
 
 > Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Trading & Financial Markets** track. All code was written from 3 Dec 2026. It shares a few helper files with the same author's other entries (the CoinGecko client, the Jupiter quote and swap builders, Wallet Standard connect); the product, its planner, pages and repo are separate.
 
 - **Live:** https://stairwell-phi.vercel.app
-- **Demo video (2:41):** https://stairwell-phi.vercel.app/demo.mp4
+- **Demo video (2:56):** https://stairwell-phi.vercel.app/demo.mp4
 
 | | |
 |---|---|
