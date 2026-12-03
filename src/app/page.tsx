@@ -5,7 +5,7 @@ import { PlanForm } from "@/components/plan-form";
 import { StairsChart } from "@/components/stairs-chart";
 import { buildPlan } from "@/lib/build-plan";
 import { EXAMPLES } from "@/lib/examples";
-import { pct, usd } from "@/lib/format";
+import { centsOfDollar, usd } from "@/lib/format";
 import { duration } from "@/lib/plan";
 import type { Plan } from "@/lib/types";
 
@@ -17,8 +17,14 @@ export default function Home() {
           <p className="sign text-exit">Exit planner for Solana tokens</p>
           <h1 className="mt-3 text-h1">Jump, or take the stairs?</h1>
           <p className="mt-5 max-w-[56ch] text-lead text-ink">
-            Selling a big position at once can pay far less than its price says. Stairwell quotes the jump and every staircase live on Jupiter, spaces the steps by
-            what the market trades in a day on CoinGecko, and shows how far the price could move while you walk down.
+            Sell a big pile of a token all at once and you can get far less than its price says, because your own sale pushes the price down. Selling in
+            smaller pieces over time loses less, but the price can move while you wait. Stairwell prices both with live quotes and real market data, and tells
+            you which wins.
+          </p>
+          <p className="mt-3 text-small">
+            <Link href="/story" className="text-exit underline underline-offset-2">
+              New to this? See the 2-minute story with a live example →
+            </Link>
           </p>
           <div className="mt-8">
             <PlanForm />
@@ -37,10 +43,10 @@ export default function Home() {
         </h2>
         <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ["The jump", "One live Jupiter quote for the whole position into USDC, next to the CoinGecko price. The gap is what selling at once costs."],
-            ["The stairs", "The same position in 2, 4, 8… up to 256 steps: one live quote per step size. More steps, smaller bites, less impact."],
-            ["The pace", "30 days of the token's daily DEX volume from CoinGecko set the gap between steps, so each step is only a small share of the flow."],
-            ["The risk", "90 days of CoinGecko hourly prices show how far the price drifts while you wait, and how often the stairs ended worse than the jump."],
+            ["The jump", "We ask Jupiter what it would pay right now for the whole amount, and compare it with the price on CoinGecko. The gap is what selling at once costs you."],
+            ["The stairs", "The same amount in 2, 4, 8… up to 256 smaller sales, with a live price for each size. Smaller sales push the price down less."],
+            ["The pace", "How much of the token trades in a day (30 days of CoinGecko data) sets the wait between sales, so each one is small next to everyone else's trading."],
+            ["The risk", "90 days of hourly CoinGecko prices show how far the price can move while you wait, and how often selling in steps ended worse than selling at once."],
           ].map(([t, d], i) => (
             <li key={t} className="rounded-card border border-line bg-surface p-5">
               <p className="ledger text-caption text-muted">0{i + 1}</p>
@@ -50,7 +56,7 @@ export default function Home() {
           ))}
         </ol>
         <p className="mt-6 text-small text-muted">
-          Then take the first step from your own wallet: it is quoted again, built by Jupiter for your address, and signed by you.{" "}
+          Then sell from your own wallet: each sale is priced again, built by Jupiter for your address, and only goes through when you approve it.{" "}
           <Link href="/method" className="text-exit underline">
             Read the method and its limits
           </Link>
@@ -84,14 +90,16 @@ async function LiveExample() {
       </p>
       <div className="mt-4 grid grid-cols-2 gap-4">
         <div className="rounded-lg bg-jump-soft p-3">
-          <p className="text-caption text-ink">Jump: sell it all now</p>
+          <p className="text-caption text-ink">Jump: sell it all at once</p>
           <p className="ledger mt-1 text-title text-jump">{jump?.proceedsUsd != null ? usd(jump.proceedsUsd) : "no route"}</p>
-          {jump?.costPct != null && <p className="text-caption text-muted">−{pct(jump.costPct)} against the price</p>}
+          {jump?.costPct != null && jump.costPct > 0 && <p className="text-caption text-muted">loses {centsOfDollar(jump.costPct)}</p>}
         </div>
         <div className="rounded-lg bg-exit-soft p-3">
-          <p className="text-caption text-ink">{pick ? `Stairs: ${pick.slices} steps, ${duration(pick.durationHours)}` : "Stairs"}</p>
+          <p className="text-caption text-ink">{pick ? `Stairs: ${pick.slices} smaller sales, ${duration(pick.durationHours)}` : "Stairs"}</p>
           <p className="ledger mt-1 text-title text-exit">{pick?.proceedsUsd != null ? usd(pick.proceedsUsd) : "n/a"}</p>
-          {pick?.costPct != null && <p className="text-caption text-muted">{pick.costPct >= 0 ? `−${pct(pick.costPct, 2)}` : `+${pct(-pick.costPct, 2)}`} if the price holds</p>}
+          {pick?.costPct != null && (
+            <p className="text-caption text-muted">{pick.costPct > 0 ? `loses ${centsOfDollar(pick.costPct)}` : "pays above the screen price"}, if the price holds</p>
+          )}
         </div>
       </div>
       {pick && (

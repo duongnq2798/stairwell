@@ -6,6 +6,7 @@ import { pct, usd } from "@/lib/format";
 import { duration } from "@/lib/plan";
 import type { Plan, Source } from "@/lib/types";
 import { SourceChip } from "./source-chip";
+import { Term } from "./term";
 import { niceTicks, useWidth } from "./use-width";
 
 type Sources = Record<string, Source>;
@@ -73,21 +74,21 @@ export function RiskLab({ plan, selected, onSelect, sources }: { plan: Plan; sel
       <div>
         <p className="sign text-fog">Risk lab</p>
         <h2 id="lab" className="mt-1 text-h2">
-          Cost against risk, three ways
+          Cheaper, or safer? Three ways to see it
         </h2>
         <p className="mt-1 max-w-[68ch] text-small text-muted">
-          Selling slower costs less in the pools and more in waiting. The lab puts every schedule on one map, runs the chosen one through 2,000 resampled
-          versions of the last 90 days of {plan.history.kind === "coin-market-chart" ? "CoinGecko hourly prices" : "the top pool's CoinGecko hourly candles"}{" "}
-          <SourceChip id={plan.history.sourceId} sources={sources} />, and lets you push the price by hand. Same quotes as the table above; nothing new is fetched.
+          Selling slower loses less to your own price drop, but you wait longer while the price moves. The lab puts every plan on one map, plays the chosen one
+          through 2,000 shuffled versions of the last 90 days of {plan.history.kind === "coin-market-chart" ? "CoinGecko hourly prices" : "the top pool's CoinGecko hourly candles"}{" "}
+          <SourceChip id={plan.history.sourceId} sources={sources} />, and lets you move the price by hand. Same quotes as the table above; nothing new is fetched.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <div className="rounded-card border border-line bg-surface p-4 sm:p-6">
-          <h3 className="text-title">Every schedule on one map</h3>
+          <h3 className="text-title">Every plan on one map</h3>
           <p className="mt-1 text-small text-muted">
-            Down is cheaper, left is calmer. Filled dots are quoted equal steps; rings sell bigger steps first (first step 3× the last), priced between
-            the quotes. The line joins the schedules nothing else beats on both.
+            Lower loses less money; further left is calmer. Filled dots sell equal pieces; rings sell bigger pieces first (first 3× the last), priced between
+            the quotes. The dashed line is the <Term k="frontier">best-trade-off line</Term>: nothing beats those plans on both.
           </p>
           <FrontierChart points={points} edge={edge} current={current} best={best} jumpUsd={jumpUsd} screen={screen} onPick={(p) => { setShape(p.shape); onSelect(p.n); }} />
           <div className="mt-5 border-t border-line pt-4">
@@ -107,12 +108,12 @@ export function RiskLab({ plan, selected, onSelect, sources }: { plan: Plan; sel
             />
             <div className="flex justify-between text-caption text-muted" aria-hidden="true">
               <span>Only cost counts</span>
-              <span>1 swing = $1 of cost</span>
-              <span>Swings hurt 3×</span>
+              <span>$1 of swing = $1 lost</span>
+              <span>Swings hurt 3× more</span>
             </div>
             {best && (
               <p id="aversion-hint" className="mt-3 text-small text-ink">
-                Best at this setting: <strong>{label(best)}</strong>, cost <span className="ledger">{usd(best.costUsd)}</span>, typical swing{" "}
+                Best at this setting: <strong>{label(best)}</strong>, loses <span className="ledger">{usd(best.costUsd)}</span>, <Term k="swing">typical swing</Term>{" "}
                 <span className="ledger">±{usd(best.riskSdUsd)}</span>.{" "}
                 {(best.n !== selected || (best.n > 1 && best.shape !== shape)) && (
                   <button type="button" className="text-exit underline underline-offset-2" onClick={() => { setShape(best.shape); onSelect(best.n); }}>
@@ -122,7 +123,7 @@ export function RiskLab({ plan, selected, onSelect, sources }: { plan: Plan; sel
               </p>
             )}
             <p className="mt-2 text-caption text-muted">
-              It minimises cost + {aversion.toFixed(2)} × typical swing (one standard deviation, no trend). At 1 it is the rule behind our verdict.
+              It picks the smallest &quot;loss + {aversion.toFixed(2)} × typical swing&quot; (one standard deviation, no trend). At 1 it is the rule behind our verdict.
             </p>
           </div>
         </div>
@@ -143,7 +144,7 @@ export function RiskLab({ plan, selected, onSelect, sources }: { plan: Plan; sel
           {current && current.n > 1 ? (
             <Simulation plan={plan} s={current} jumpUsd={jumpUsd} screen={screen} />
           ) : (
-            <p className="mt-4 rounded-card border border-dashed border-line-strong p-4 text-small text-muted">One jump sells now at today&apos;s quote: there is nothing to simulate. Pick a staircase on the map or in the table.</p>
+            <p className="mt-4 rounded-card border border-dashed border-line-strong p-4 text-small text-muted">Selling it all now uses today&apos;s quote: there is nothing to simulate. Pick a plan with more pieces on the map or in the table.</p>
           )}
         </div>
       </div>
@@ -210,10 +211,10 @@ function FrontierChart({
           </text>
         ))}
         <text x={w - m.r} y={h - 6} textAnchor="end" className="fill-[var(--color-muted)] text-[11px]">
-          typical swing over the walk (1 SD) →
+          how much the result usually swings →
         </text>
         <text x={4} y={11} className="fill-[var(--color-muted)] text-[11px]">
-          cost, log scale (lower is cheaper)
+          money lost (log scale, lower is better)
         </text>
         {line.length > 1 && (
           <polyline points={line.map((p) => `${X(p.riskSdUsd)},${Y(Math.max(1, p.costUsd))}`).join(" ")} fill="none" stroke="var(--color-exit)" strokeWidth={1.5} strokeDasharray="4 3" />
@@ -304,8 +305,8 @@ function Simulation({ plan, s, jumpUsd, screen }: { plan: Plan; s: Point; jumpUs
   return (
     <div ref={ref} className="mt-3 min-w-0">
       <p className="text-small text-muted">
-        What the position is worth along the way (USDC already received + the rest at that hour&apos;s price), across 2,000 paths built from random 24-hour
-        blocks of real hourly returns. {keepTrend ? "The 90-day trend is kept." : "The 90-day trend is removed, so the paths neither rise nor fall on average."}
+        What you have along the way (dollars already received + the rest at that hour&apos;s price), across 2,000 made-up futures stitched from random
+        real days of the last 90. {keepTrend ? "The 90-day trend is kept." : "The 90-day trend is removed, so the paths neither rise nor fall on average."}
       </p>
       <div className="mt-3">
         <svg width={w} height={h} role="img" aria-label={`Middle 90% of outcomes from ${usd(sim.p5)} to ${usd(sim.p95)}, median ${usd(sim.p50)}`} className="block">
@@ -344,13 +345,13 @@ function Simulation({ plan, s, jumpUsd, screen }: { plan: Plan; s: Point; jumpUs
       </div>
       <p className="ledger mt-1 flex justify-between text-caption text-muted">
         <span>{usd(sim.hist.edges[0], { compact: true })}</span>
-        <span>final USDC, 2,000 paths</span>
+        <span>dollars at the end, 2,000 futures</span>
         <span>{usd(sim.hist.edges[sim.hist.edges.length - 1] + (sim.hist.edges[1] - sim.hist.edges[0]), { compact: true })}</span>
       </p>
       <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4">
-        <Fig label="Median outcome" value={usd(sim.p50)} />
-        <Fig label="1 in 20 worse than" value={usd(sim.p5)} tone="fog" />
-        <Fig label="Paths below the jump" value={sim.belowBenchmark === null ? "n/a" : sim.belowBenchmark === 0 ? "none" : pct(sim.belowBenchmark, sim.belowBenchmark < 0.1 ? 1 : 0)} tone={sim.belowBenchmark ? "jump" : undefined} />
+        <Fig label="Middle result" value={usd(sim.p50)} />
+        <Fig label="1 in 20 end below" value={usd(sim.p5)} tone="fog" />
+        <Fig label="Futures worse than selling now" value={sim.belowBenchmark === null ? "n/a" : sim.belowBenchmark === 0 ? "none" : pct(sim.belowBenchmark, sim.belowBenchmark < 0.1 ? 1 : 0)} tone={sim.belowBenchmark ? "jump" : undefined} />
       </dl>
       <label className="mt-4 flex items-center gap-2 text-small text-ink">
         <input type="checkbox" checked={keepTrend} onChange={(e) => setKeepTrend(e.target.checked)} className="size-4 accent-[var(--color-exit)]" />
@@ -411,17 +412,17 @@ function Stress({ s, jumpUsd, screen }: { s: Point; jumpUsd: number | null; scre
     <div className="rounded-card border border-line bg-surface p-4 sm:p-6">
       <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] [&>*]:min-w-0">
         <div>
-          <h3 className="text-title">Push the price yourself</h3>
+          <h3 className="text-title">What if the price crashes?</h3>
           <p className="mt-1 text-small text-muted">
-            Move the price over the {duration(s.durationHours)} walk, evenly from the first step to the last, and see where {label(s)} land against the jump.
+            Move the price over the {duration(s.durationHours)} it takes, evenly from the first sale to the last, and see what {label(s)} pay against selling it all now.
           </p>
           <label htmlFor="move" className="mt-5 block text-small font-medium text-ink">
-            Price by the last step: <span className={`ledger ${move < 0 ? "text-jump" : "text-exit"}`}>{move >= 0 ? "+" : ""}{pct(move, 0)}</span>
+            Price by the last sale: <span className={`ledger ${move < 0 ? "text-jump" : "text-exit"}`}>{move >= 0 ? "+" : ""}{pct(move, 0)}</span>
           </label>
           <input id="move" type="range" min={-0.8} max={0.5} step={0.01} value={move} onChange={(e) => setMove(Number(e.target.value))} className="mt-2 w-full accent-[var(--color-exit)]" />
           <dl className="mt-4 grid grid-cols-2 gap-3">
-            <Fig label="The stairs land with" value={usd(now)} />
-            <Fig label="The jump, now" value={usd(jumpUsd)} tone="jump" />
+            <Fig label="The stairs pay" value={usd(now)} />
+            <Fig label="Selling it all now" value={usd(jumpUsd)} tone="jump" />
           </dl>
           <p className="mt-4 text-small text-ink" aria-live="polite">
             {ahead === null ? null : ahead >= 0 ? (
@@ -458,7 +459,7 @@ function Stress({ s, jumpUsd, screen }: { s: Point; jumpUsd: number | null; scre
             <line x1={X(move)} x2={X(move)} y1={m.t} y2={h - m.b} stroke="var(--color-ink)" strokeWidth={1} />
             <circle cx={X(move)} cy={Y(now)} r={5} fill="var(--color-exit)" stroke="var(--color-surface)" strokeWidth={2} />
           </svg>}
-          <p className="mt-1 text-caption text-muted">Red zone: price falls where the jump would have paid more. A straight-line move is a stress test, not a forecast.</p>
+          <p className="mt-1 text-caption text-muted">Red zone: falls so big that selling it all at once would have paid more. A straight-line move is a stress test, not a forecast.</p>
         </div>
       </div>
     </div>

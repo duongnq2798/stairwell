@@ -5,6 +5,7 @@ import { GRADE_BANDS, typical, type Candle } from "@/lib/report-math";
 import type { ReportData } from "@/lib/report";
 import type { Source } from "@/lib/types";
 import { SourceChip } from "./source-chip";
+import { Term } from "./term";
 import { Untrusted } from "./untrusted";
 import { niceTicks, useWidth } from "./use-width";
 
@@ -41,7 +42,7 @@ export function ReportCard({ data }: { data: ReportData }) {
             {r.grade ?? "?"}
           </div>
           <p className="max-w-[16ch] text-caption text-muted">
-            Grade on what the fills gave up against the market at each moment. Our bands: {GRADE_BANDS.map(([g, m]) => `${g} ≤ ${pct(m, m < 0.01 ? 1 : 1)}`).join(", ")}, else F.
+            The grade counts only what the seller&apos;s own selling cost, not the market&apos;s moves. Our bands: {GRADE_BANDS.map(([g, m]) => `${g} ≤ ${pct(m, m < 0.01 ? 1 : 1)}`).join(", ")}, else F.
           </p>
         </div>
         <div>
@@ -49,24 +50,26 @@ export function ReportCard({ data }: { data: ReportData }) {
             {r.grade ? <>Grade {r.grade}: </> : null}
             {lostUsd !== null && r.impact !== null ? (
               r.impact > 0 ? (
-                <>the fills gave up {usd(lostUsd)} ({pct(r.impact, 2)}) to spread and price impact.</>
+                <>
+                  this seller&apos;s own selling cost {usd(lostUsd)}: {usd(r.impact * 100)} for every $100 sold.
+                </>
               ) : (
-                <>the fills beat the market at each moment by {pct(-r.impact, 2)}.</>
+                <>this seller got {pct(-r.impact, 2)} more than the market price at each moment.</>
               )
             ) : (
-              <>no candles to measure the fills against.</>
+              <>no market prices to compare the sales with.</>
             )}
           </h2>
           <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-            <Metric label="Sold" value={<>{fmtAmount(r.totalSold)} {sym}</>} sub={`in ${r.fills.length} fill${r.fills.length === 1 ? "" : "s"} over ${span(r.lastAt - r.firstAt)}`} />
+            <Metric label="Sold" value={<>{fmtAmount(r.totalSold)} {sym}</>} sub={`in ${r.fills.length} sale${r.fills.length === 1 ? "" : "s"} over ${span(r.lastAt - r.firstAt)}`} />
             <Metric label="Received" value={usd(r.receivedUsd)} sub={`average ${price(r.avgPrice)}`} chip={<SourceChip id={data.fillsSourceId} sources={sources} />} />
-            <Metric label="Against the market at each fill" value={signed(r.impact === null ? null : -r.impact)} sub="spread + price impact" tone={r.impact !== null && r.impact > 0.01 ? "jump" : undefined} chip={<SourceChip id={data.candlesSourceId} sources={sources} />} />
-            <Metric label="Against the arrival price" value={signed(r.shortfall === null ? null : -r.shortfall)} sub={`arrival ${price(r.arrivalPrice)}`} tone={r.shortfall !== null && r.shortfall > 0.02 ? "jump" : undefined} />
-            <Metric label="Market move while selling" value={signed(r.timing)} sub="luck, not skill" />
-            <Metric label="Against the interval VWAP" value={signed(r.vsVwap)} sub={`VWAP ${price(r.vwap)}`} />
-            <Metric label="Share of the pool's volume" value={r.participation === null ? "n/a" : pct(r.participation, r.participation < 0.01 ? 2 : 1)} sub={r.windowVolumeUsd ? `of ${usd(r.windowVolumeUsd, { compact: true })} traded` : undefined} />
+            <Metric label="What their own selling cost" value={signed(r.impact === null ? null : -r.impact)} sub={<>against the market at each sale (<Term k="impact">impact</Term>)</>} tone={r.impact !== null && r.impact > 0.01 ? "jump" : undefined} chip={<SourceChip id={data.candlesSourceId} sources={sources} />} />
+            <Metric label={<>Against the <Term k="arrival">starting price</Term></>} value={signed(r.shortfall === null ? null : -r.shortfall)} sub={`${price(r.arrivalPrice)} at the first sale`} tone={r.shortfall !== null && r.shortfall > 0.02 ? "jump" : undefined} />
+            <Metric label={<><Term k="luck">Luck</Term>: how the market moved</>} value={signed(r.timing)} sub="not the seller's doing" />
+            <Metric label={<>Against the average market price (<Term k="vwap">VWAP</Term>)</>} value={signed(r.vsVwap)} sub={`${price(r.vwap)} while they sold`} />
+            <Metric label="Their share of all trading meanwhile" value={r.participation === null ? "n/a" : pct(r.participation, r.participation < 0.01 ? 2 : 1)} sub={r.windowVolumeUsd ? `of ${usd(r.windowVolumeUsd, { compact: true })} traded` : undefined} />
             <Metric
-              label="One swap for the same amount, now"
+              label="Selling the same amount at once, today"
               value={data.nowQuote ? usd(data.nowQuote.outUsd) : "n/a"}
               sub="today's quote, not then"
               chip={data.nowQuote ? <SourceChip id={data.nowQuote.sourceId} sources={sources} /> : null}
@@ -83,10 +86,10 @@ export function ReportCard({ data }: { data: ReportData }) {
 
       <section aria-labelledby="tape" className="rounded-card border border-line bg-surface p-4 sm:p-6">
         <h2 id="tape" className="text-title">
-          Every fill against the market
+          Every sale against the market price
         </h2>
         <p className="mt-1 text-small text-muted">
-          The line is the pool&apos;s price; each dot is one fill at the price it got, sized by its dollars. Dots under the line sold below the market at that moment.
+          The line is the market price (the pool&apos;s); each dot is one sale at the price it got, bigger for more dollars. Dots under the line sold below the market at that moment.
         </p>
         <Tape data={data} />
       </section>
@@ -133,7 +136,7 @@ export function ReportCard({ data }: { data: ReportData }) {
   );
 }
 
-function Metric({ label, value, sub, tone, chip }: { label: string; value: React.ReactNode; sub?: string; tone?: "jump"; chip?: React.ReactNode }) {
+function Metric({ label, value, sub, tone, chip }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode; tone?: "jump"; chip?: React.ReactNode }) {
   return (
     <div>
       <dt className="text-caption text-muted">{label}</dt>

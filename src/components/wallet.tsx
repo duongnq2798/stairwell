@@ -218,9 +218,10 @@ export function ConnectButton() {
           href="https://phantom.com/download"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center whitespace-nowrap rounded-pill border border-line-strong px-4 text-small text-ink hover:border-exit"
+          className="inline-flex h-10 items-center whitespace-nowrap rounded-pill border border-line-strong px-3 text-small text-ink hover:border-exit sm:px-4"
         >
-          Get a Solana wallet ↗
+          <span className="sm:hidden">Get a wallet ↗</span>
+          <span className="hidden sm:inline">Get a Solana wallet ↗</span>
         </a>
       ) : (
         <button
@@ -228,7 +229,7 @@ export function ConnectButton() {
           onClick={choose}
           aria-expanded={wallets.length > 1 ? open : undefined}
           disabled={status === "connecting"}
-          className="inline-flex h-10 items-center rounded-pill border border-line-strong px-4 text-small text-ink hover:border-exit disabled:opacity-60"
+          className="inline-flex h-10 items-center whitespace-nowrap rounded-pill border border-line-strong px-3 text-small text-ink hover:border-exit disabled:opacity-60 sm:px-4"
         >
           {status === "connecting" ? "Check your wallet…" : "Connect wallet"}
         </button>

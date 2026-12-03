@@ -37,9 +37,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Logo />
               <span className="font-display text-title font-extrabold leading-none tracking-tight">Stairwell</span>
             </Link>
-            <nav className="flex items-center gap-5 text-small text-muted">
+            <nav className="flex items-center gap-3.5 text-small whitespace-nowrap text-muted sm:gap-5">
+              <Link href="/story" className="hover:text-ink">
+                Story
+              </Link>
               <Link href="/report" className="hover:text-ink">
-                Report card
+                <span className="sm:hidden">Report</span>
+                <span className="hidden sm:inline">Report card</span>
               </Link>
               <Link href="/method" className="hidden hover:text-ink sm:inline">
                 How it works

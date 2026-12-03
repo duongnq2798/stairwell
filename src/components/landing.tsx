@@ -1,4 +1,4 @@
-import { pct, usd } from "@/lib/format";
+import { centsOfDollar, usd } from "@/lib/format";
 import { duration } from "@/lib/plan";
 import type { PlanOption, Source } from "@/lib/types";
 import { SourceChip } from "./source-chip";
@@ -27,11 +27,11 @@ export function Landing({
       <div className="relative">
         <Row
           tone="jump"
-          title="Jump: sell it all now"
+          title="Jump: sell it all now, in one sale"
           value={jump?.proceedsUsd ?? null}
           screenUsd={screenUsd}
           scale={scale}
-          sub={jump?.proceedsUsd != null ? `costs ${usd(screenUsd - jump.proceedsUsd)} (${pct(jump.costPct)}) against the price` : "no route for the whole position"}
+          sub={jump?.proceedsUsd != null ? lossText(screenUsd - jump.proceedsUsd, screenUsd, "") : "Jupiter found no buyer for the whole position at once"}
           chip={<SourceChip id={jump?.quoteSourceId} sources={sources} />}
         />
       </div>
@@ -39,14 +39,14 @@ export function Landing({
         <div className="relative">
           <Row
             tone="exit"
-            title={`Stairs: ${stairs.slices} steps over ${duration(stairs.durationHours)}`}
+            title={`Stairs: ${stairs.slices} smaller sales over ${duration(stairs.durationHours)}`}
             value={stairs.proceedsUsd}
             screenUsd={screenUsd}
             scale={scale}
             sub={
               stairs.proceedsUsd != null
-                ? `costs ${usd(screenUsd - stairs.proceedsUsd)} (${pct(stairs.costPct, 2)}) if the price holds`
-                : "no route for this step size"
+                ? lossText(screenUsd - stairs.proceedsUsd, screenUsd, ", if the price holds")
+                : "Jupiter found no buyer for this size of piece"
             }
             whisker={stairs.proceedsUsd != null && r ? { lo: stairs.proceedsUsd * r.p5, hi: stairs.proceedsUsd * r.p95, worst: stairs.proceedsUsd * r.worst } : null}
             chip={<SourceChip id={stairs.quoteSourceId} sources={sources} />}
@@ -54,11 +54,11 @@ export function Landing({
         </div>
       )}
       <p className="text-caption text-muted">
-        Bars are USDC after network fees. The dotted line is the position at today&apos;s CoinGecko price ({usd(screenUsd)}).
+        Each bar is the dollars (USDC) you&apos;d end up with, after network fees. The dotted line is what a price screen says the position is worth today ({usd(screenUsd)}, CoinGecko).
         {r && stairs?.proceedsUsd != null && (
           <>
             {" "}
-            The amber whisker is where the staircase landed in 9 of 10 past starts over 90 days, the tick its worst start.
+            The amber line shows where the stairs ended 9 times in 10 when started at any hour of the last 90 days; the tick is the worst of those.
           </>
         )}
       </p>
@@ -110,8 +110,13 @@ function Row({
       </div>
       <p className="mt-1 text-caption text-muted">
         {sub}
-        {whisker && ` · 9 in 10 past starts: ${usd(whisker.lo)} to ${usd(whisker.hi)} · worst ${usd(whisker.worst)}`}
+        {whisker && ` · in the past 90 days, 9 times in 10 between ${usd(whisker.lo)} and ${usd(whisker.hi)} · worst ${usd(whisker.worst)}`}
       </p>
     </div>
   );
+}
+
+function lossText(cost: number, screenUsd: number, tail: string): string {
+  if (cost <= 0) return `Jupiter pays ${usd(-cost)} more than the screen price${tail}`;
+  return `you lose ${usd(cost)}: ${centsOfDollar(cost / screenUsd)}${tail}`;
 }

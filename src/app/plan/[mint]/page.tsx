@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { MarketPanel, RiskPanel, SourcesList } from "@/components/panels";
 import { PlanForm } from "@/components/plan-form";
+import { PlainWords } from "@/components/plain-words";
 import { PlanView } from "@/components/plan-view";
 import { SourceChip } from "@/components/source-chip";
 import { Untrusted } from "@/components/untrusted";
@@ -71,6 +72,8 @@ function PlanBody({ plan }: { plan: Plan }) {
           </ul>
         )}
       </header>
+
+      <PlainWords plan={plan} />
 
       <PlanView plan={plan} />
 

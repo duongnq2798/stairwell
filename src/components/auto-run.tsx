@@ -6,6 +6,7 @@ import { duration } from "@/lib/plan";
 import { autoKey, autoRunShape, readAuto, AUTO, type AutoRecord } from "@/lib/run";
 import type { Plan, PlanOption } from "@/lib/types";
 import { HoldButton } from "./hold-button";
+import { Term } from "./term";
 import { Untrusted } from "./untrusted";
 import { ConnectButton, isRejection, messageOf, useWallet } from "./wallet";
 
@@ -314,20 +315,22 @@ export function AutoRun({ plan, option, done }: { plan: Plan; option: PlanOption
       ) : (
         <>
           <h3 className="text-title">
-            Let Jupiter take the {shape.rounds} remaining steps
+            Let Jupiter sell the {shape.rounds} remaining pieces for you
           </h3>
           <p className="mt-1 text-small text-ink">
-            Jupiter sells <span className="ledger">{fmtAmount(Number(shape.amountRaw) / 10 ** dec)}</span> <Untrusted text={sym} max={12} /> into USDC in {shape.rounds} equal rounds, one
+            An automatic sale in installments (<Term k="dca">Jupiter DCA</Term>): Jupiter sells <span className="ledger">{fmtAmount(Number(shape.amountRaw) / 10 ** dec)}</span> <Untrusted text={sym} max={12} /> into dollars (USDC) in {shape.rounds} equal rounds, one
             every {duration(shape.intervalSeconds / 3600)}, starting as soon as the deposit lands. About {usd(shape.roundUsd)} a round at the plan&apos;s price.
           </p>
+          <AutoFlow every={duration(shape.intervalSeconds / 3600)} rounds={shape.rounds} />
           <ul className="mt-4 space-y-2 text-small text-ink">
             <Fact label="Where your tokens wait">
-              In your own Jupiter vault, a custodial account run for Jupiter by Privy, until each round sells. Not in Stairwell: we never hold keys or funds.
+              In your own <Term k="vault">Jupiter vault</Term>, an account Privy (a wallet company) holds for Jupiter, until each round sells. Never with
+              Stairwell: we hold no keys and no funds.
             </Fact>
             <Fact label="Slippage">
-              Set by Jupiter&apos;s keeper each round from live markets. You can&apos;t cap it, so the 1% minimum on a hand-signed step doesn&apos;t apply. Watch the fills on the report card.
+              Set by Jupiter&apos;s <Term k="keeper">selling robot</Term> each round from live markets. You can&apos;t cap it, so the 1% minimum on a hand-signed step doesn&apos;t apply. Watch the fills on the report card.
             </Fact>
-            <Fact label="Fees">Jupiter&apos;s keeper pays the network fees; any swap fee is inside what you receive. You pay the network fee for the deposit.</Fact>
+            <Fact label="Fees">Jupiter&apos;s robot pays the network fees; any swap fee is inside what you receive. You pay the network fee for the deposit.</Fact>
             <Fact label="Stopping">Stop any time: the unsold rest comes back to your wallet. Rounds already sold stay sold.</Fact>
             <Fact label="Limits">
               At least ${AUTO.minRoundUsd} a round and 2 rounds; at most 10 live auto-runs per wallet. Rounds are equal, so the risk lab&apos;s bigger-first shapes need hand-signed steps.
@@ -455,7 +458,7 @@ function Tracker({
           </dd>
           <dt className="text-muted">Received (Jupiter&apos;s fill records)</dt>
           <dd className="ledger text-ink">{usd(receivedUsdc)} USDC</dd>
-          <dt className="text-muted">Shortfall vs the CoinGecko price when you planned</dt>
+          <dt className="text-muted">Less than the CoinGecko price when you planned</dt>
           <dd className="ledger text-ink">{arrival > 0 ? pct((arrival - receivedUsdc) / arrival, 2) : "n/a"}</dd>
           {plannedPerToken !== null && soldUi > 0 && (
             <>
@@ -530,5 +533,37 @@ function Tracker({
         this page is open.
       </p>
     </div>
+  );
+}
+
+/** Who holds what, step by step: wallet -> vault (Privy, for Jupiter) -> Jupiter's robot sells -> USDC back to the wallet. */
+function AutoFlow({ every, rounds }: { every: string; rounds: number }) {
+  const nodes: { who: string; what: string; holds: string; tone: string }[] = [
+    { who: "Your wallet", what: "You sign one deposit", holds: "You hold it", tone: "border-exit" },
+    { who: "Your Jupiter vault", what: "Tokens wait here", holds: "Privy holds it for Jupiter", tone: "border-caution" },
+    { who: "Jupiter's selling robot", what: `Sells 1 of ${rounds} rounds every ${every}`, holds: "Jupiter runs it", tone: "border-caution" },
+    { who: "Your wallet", what: "Dollars (USDC) arrive", holds: "You hold it", tone: "border-exit" },
+  ];
+  return (
+    <figure className="mt-4">
+      <ol className="flex flex-col gap-1.5 sm:flex-row sm:items-stretch sm:gap-0">
+        {nodes.map((n, i) => (
+          <li key={i} className="flex flex-col sm:flex-1 sm:flex-row sm:items-center">
+            <div className={`min-w-0 flex-1 rounded-lg border-l-4 ${n.tone} bg-concrete px-3 py-2`}>
+              <p className="text-caption font-medium text-ink">{n.who}</p>
+              <p className="text-caption text-muted">{n.what}</p>
+              <p className="sign mt-1 text-[0.625rem] text-muted">{n.holds}</p>
+            </div>
+            {i < nodes.length - 1 && (
+              <span aria-hidden="true" className="self-center px-1 text-muted">
+                <span className="sm:hidden">↓</span>
+                <span className="hidden sm:inline">→</span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      <figcaption className="mt-1.5 text-caption text-muted">Green edge: you hold it. Amber edge: someone else holds it for you until it sells. Stairwell holds nothing at any point.</figcaption>
+    </figure>
   );
 }

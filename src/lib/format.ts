@@ -38,3 +38,12 @@ export function timeAgo(iso: string, now = Date.now()): string {
 export function groupAddress(a: string): string[] {
   return a.match(/.{1,4}/g) ?? [a];
 }
+
+/** A loss as a share of each dollar, in words: "63 cents of every dollar", "half a cent of every dollar". */
+export function centsOfDollar(share: number): string {
+  const c = Math.abs(share) * 100;
+  if (c >= 1.5) return `${Math.round(c)} cents of every dollar`;
+  if (c >= 0.95) return "1 cent of every dollar";
+  if (c >= 0.1) return `${(Math.round(c * 10) / 10).toString()} cents of every dollar`;
+  return "less than a tenth of a cent per dollar";
+}

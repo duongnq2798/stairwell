@@ -110,7 +110,7 @@ export function RunSheet({ plan, option, sources }: { plan: Plan; option: PlanOp
           {(
             [
               ["manual", "Sign each step myself"],
-              ["auto", "Auto-run on Jupiter"],
+              ["auto", "Let Jupiter sell it for me"],
             ] as const
           ).map(([m, label]) => (
             <button

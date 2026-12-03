@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GLOSSARY } from "@/lib/glossary";
 import { BASE_FEE_LAMPORTS, CLOSE_CALL_FLOOR, KNEE_TOLERANCE, MIN_GAP_HOURS, MIN_SLICE_USD, PRIORITY_CAP_LAMPORTS, SLICE_LADDER } from "@/lib/plan";
 
 export const metadata: Metadata = {
@@ -38,6 +39,14 @@ export default function Method() {
       <p className="mt-5 text-lead text-ink">
         Every dollar figure on a plan is either a live Jupiter quote or a CoinGecko number, and links to the call it came from. The choices we made are named below.
         The verdicts are our rules, not CoinGecko&apos;s and not financial advice.
+      </p>
+
+      <p className="mt-4 text-small text-muted">
+        New to crypto? Start with{" "}
+        <Link href="/story" className="text-exit underline">
+          the 2-minute story
+        </Link>{" "}
+        or the <a href="#words" className="text-exit underline">words we use</a>, then come back for the formulas.
       </p>
 
       <Section title="The jump">
@@ -199,7 +208,49 @@ export default function Method() {
           </Link>
         </p>
       </Section>
+
+      <Words />
     </article>
+  );
+}
+
+function Words() {
+  const label: Record<string, string> = {
+    token: "Token",
+    usdc: "USDC",
+    pool: "Pool",
+    jupiter: "Jupiter",
+    quote: "Quote",
+    impact: "Price impact",
+    slippage: "Slippage",
+    volume: "Volume",
+    pace: "Pace",
+    swing: "Typical swing",
+    replay: "Replay (past starts)",
+    breakeven: "Break-even",
+    frontier: "Best-trade-off line",
+    wallet: "Wallet",
+    dca: "DCA",
+    vault: "Vault",
+    keeper: "Keeper (selling robot)",
+    vwap: "VWAP",
+    arrival: "Starting (arrival) price",
+    luck: "Luck (market move)",
+    candle: "Candle",
+  };
+  return (
+    <section id="words" className="mt-10 scroll-mt-24">
+      <h2 className="text-title">Words we use</h2>
+      <p className="mt-2 text-small text-muted">Plain meanings, no crypto knowledge needed. On a plan, tap any dotted word to see the same note.</p>
+      <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-[11rem_1fr]">
+        {(Object.keys(GLOSSARY) as (keyof typeof GLOSSARY)[]).map((k) => (
+          <div key={k} className="contents">
+            <dt className="text-small font-medium text-ink">{label[k] ?? k}</dt>
+            <dd className="text-small text-muted">{GLOSSARY[k]}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 

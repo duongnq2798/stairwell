@@ -249,27 +249,27 @@ export function verdictFor(options: PlanOption[], pickSlices: number | null, scr
   }
   const jumpCost = screenUsd - one.proceedsUsd;
   const jumpTitle = jumpCost > 0 ? `Jump. Selling at once costs about ${fmt(jumpCost)}` : "Jump. Selling at once costs nothing extra";
-  if (!pick) return { kind: "jump", title: jumpTitle, detail: "The position is too small to split into steps worth their fees." };
+  if (!pick) return { kind: "jump", title: jumpTitle, detail: "The position is too small to split into sales worth their network fees." };
   const saving = pick.proceedsUsd! - one.proceedsUsd;
   const swing = pick.riskSd === null ? null : pick.proceedsUsd! * pick.riskSd;
   if (saving <= 0 || saving < CLOSE_CALL_FLOOR * screenUsd) {
     return {
       kind: "jump",
       title: jumpTitle,
-      detail: saving > 0 ? `The stairs would save only ${fmt(saving)}, not worth ${pick.slices} transactions.` : "Slicing would not raise more: the market takes this size in one sale.",
+      detail: saving > 0 ? `The stairs would save only ${fmt(saving)}, not worth ${pick.slices} transactions.` : "Selling in pieces wouldn't pay more: the market can take this size in one sale.",
     };
   }
   if (swing !== null && saving < swing) {
     return {
       kind: "close",
       title: `Close call: the stairs save about ${fmt(saving)}`,
-      detail: `But over the ${pick.slices}-step schedule a typical price swing is ${fmt(swing)}, bigger than the saving. Jumping removes that swing.`,
+      detail: `But over the ${duration(pick.durationHours)} it takes, the price usually moves by about ${fmt(swing)}, more than the saving. Selling at once removes that risk.`,
     };
   }
   return {
     kind: "stairs",
     title: `Take the stairs: ${pick.slices} steps save about ${fmt(saving)}`,
-    detail: `${pick.slices} steps pay about ${fmt(pick.proceedsUsd!)} against ${fmt(one.proceedsUsd)} for the jump, if the price holds while you walk down.`,
+    detail: `Selling it all now pays ${fmt(one.proceedsUsd)}. Selling it in ${pick.slices} smaller pieces over ${duration(pick.durationHours)} pays about ${fmt(pick.proceedsUsd!)}, if the price holds while you sell.`,
   };
 }
 

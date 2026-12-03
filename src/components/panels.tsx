@@ -2,6 +2,7 @@ import { barHeights } from "@/lib/chart";
 import { pct, usd } from "@/lib/format";
 import type { Plan, Source } from "@/lib/types";
 import { SourceChip } from "./source-chip";
+import { Term } from "./term";
 import { Untrusted } from "./untrusted";
 
 type Sources = Record<string, Source>;
@@ -22,7 +23,8 @@ export function MarketPanel({ plan, sources }: { plan: Plan; sources: Sources })
         What the market takes in a day
       </h2>
       <p className="mt-1 text-small text-muted">
-        The steps are spaced so each is {pct(plan.input.participation, 0)} of the volume that trades meanwhile, on a typical day. Big sellers call this a participation cap.
+        Each step is at most {pct(plan.input.participation, 0)} of what others trade in the meantime (the <Term k="pace">pace</Term>), so your sales never flood the{" "}
+        <Term k="pool">pool</Term>. Bars: dollars traded per day, last 30 days. Big sellers call this a participation cap.
       </p>
       {days.length > 0 ? (
         <div className="mt-5">
@@ -45,7 +47,7 @@ export function MarketPanel({ plan, sources }: { plan: Plan; sources: Sources })
         <p className="mt-5 rounded-card border border-dashed border-line-strong p-4 text-small text-muted">No daily volume history for this token&apos;s pools. Steps fall back to the 5-minute minimum gap.</p>
       )}
       <dl className="mt-5 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-small">
-        <dt className="text-muted">Typical day, Solana DEX (median of {days.length} full UTC days)</dt>
+        <dt className="text-muted">A typical day&apos;s trading on Solana exchanges (middle of {days.length} days)</dt>
         <dd className="ledger text-ink">
           {usd(v.typicalDayUsd)} <SourceChip id={v.sourceId} sources={sources} />
         </dd>
@@ -59,7 +61,7 @@ export function MarketPanel({ plan, sources }: { plan: Plan; sources: Sources })
         )}
         {plan.globalVolume && (
           <>
-            <dt className="text-muted">All venues, CEX included (median 24 h, 90 days)</dt>
+            <dt className="text-muted">Including big exchanges like Binance (typical day, 90 days)</dt>
             <dd className="ledger text-ink">
               {usd(plan.globalVolume.typicalDayUsd, { compact: true })} <SourceChip id={plan.globalVolume.sourceId} sources={sources} />
             </dd>
@@ -114,7 +116,7 @@ export function RiskPanel({ plan, sources }: { plan: Plan; sources: Sources }) {
         The price keeps moving while you walk down
       </h2>
       <p className="mt-1 text-small text-muted">
-        Quotes are a snapshot. Every hour you wait, the price can move. These numbers come from{" "}
+        A <Term k="quote">quote</Term> is a snapshot. Every hour you wait, the price can move up or down. These numbers come from{" "}
         {hst.kind === "coin-market-chart" ? "90 days of CoinGecko hourly prices (all venues)" : hst.kind === "pool-ohlcv" ? "the top pool's hourly candles on CoinGecko" : "no history"}.
       </p>
       {pts.length > 1 && (
@@ -123,19 +125,21 @@ export function RiskPanel({ plan, sources }: { plan: Plan; sources: Sources }) {
         </svg>
       )}
       <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-small">
-        <dt className="text-muted">Typical hourly move (standard deviation)</dt>
+        <dt className="text-muted">The price usually moves about this much in an hour</dt>
         <dd className="ledger text-ink">
           {pct(hst.sigmaHourly, 2)} <SourceChip id={hst.sourceId} sources={sources} />
         </dd>
-        <dt className="text-muted">Same, scaled to a day (×√24)</dt>
+        <dt className="text-muted">…and in a day</dt>
         <dd className="ledger text-ink">{pct(daily, 1)}</dd>
-        <dt className="text-muted">Change over the window</dt>
+        <dt className="text-muted">Change over the last {Math.round(hst.hours / 24)} days</dt>
         <dd className={`ledger ${hst.changePct !== null && hst.changePct < 0 ? "text-jump" : "text-ink"}`}>{hst.changePct === null ? "n/a" : `${hst.changePct > 0 ? "+" : ""}${pct(hst.changePct)}`}</dd>
         {pick?.replay && (
           <>
-            <dt className="text-muted">Our pick replayed from {pick.replay.starts.toLocaleString("en-US")} past hours: worst start</dt>
+            <dt className="text-muted">
+              Our plan, <Term k="replay">tried from each</Term> of the last {pick.replay.starts.toLocaleString("en-US")} hours: worst result
+            </dt>
             <dd className="ledger text-jump">{pct(pick.replay.worst - 1)}</dd>
-            <dt className="text-muted">9 in 10 past starts ended between</dt>
+            <dt className="text-muted">9 times in 10 it ended between</dt>
             <dd className="ledger text-ink">
               {pct(pick.replay.p5 - 1)} and {pick.replay.p95 >= 1 ? "+" : ""}
               {pct(pick.replay.p95 - 1)}
