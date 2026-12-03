@@ -113,6 +113,8 @@ export interface Plan {
     sourceId: string | null;
     /** Downsampled closes for the sparkline: [unix ms, price]. */
     spark: Array<[number, number]>;
+    /** Hourly log returns of the same series (rounded), for the risk lab's simulation. */
+    returns: number[];
   };
   trades: { windowFrom: string | null; capped: boolean; thresholdUsd: number; sourceId: string | null; largestSellUsd: number | null } | null;
   options: PlanOption[];

@@ -5,6 +5,7 @@ import { amount as fmtAmount, pct, usd } from "@/lib/format";
 import { duration } from "@/lib/plan";
 import type { Plan, PlanOption, Source } from "@/lib/types";
 import { Landing } from "./landing";
+import { RiskLab } from "./risk-lab";
 import { RunSheet } from "./run-sheet";
 import { SourceChip } from "./source-chip";
 import { StairsChart } from "./stairs-chart";
@@ -64,6 +65,8 @@ export function PlanView({ plan }: { plan: Plan }) {
         </div>
         <OptionsTable plan={plan} selected={chosen.slices} onSelect={setSlices} sources={sources} />
       </section>
+
+      <RiskLab plan={plan} selected={chosen.slices} onSelect={setSlices} sources={sources} />
 
       <RunSheet plan={plan} option={chosen} sources={sources} />
     </div>

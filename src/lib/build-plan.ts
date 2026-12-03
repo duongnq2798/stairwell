@@ -22,6 +22,7 @@ import {
   totalFromSlice,
   verdictFor,
 } from "./plan";
+import { logReturns } from "./lab";
 import { isValidSolanaAddress } from "./solana-rpc";
 import { decimalToRaw, rawForUsdAtPrice } from "./token-math";
 import type { Plan, PlanOption } from "./types";
@@ -102,20 +103,20 @@ export async function buildPlan(input: BuildInput): Promise<Plan> {
     t.volume24hUsd && t.volume24hUsd > 0 ? Math.min(1, chosen.reduce((a, p) => a + (p.volume24hUsd ?? 0), 0) / t.volume24hUsd) : null;
 
   // History: CoinGecko coin chart (hourly, 90 days, all venues) when listed, else the top pool's hourly candles.
-  let history: Plan["history"] = { kind: "none", hours: 0, sigmaHourly: null, changePct: null, sourceId: null, spark: [] };
+  let history: Plan["history"] = { kind: "none", hours: 0, sigmaHourly: null, changePct: null, sourceId: null, spark: [], returns: [] };
   let hourly: number[] = [];
   let globalVolume: Plan["globalVolume"] = null;
   if (coinChart && coinChart.prices.length > 48) {
     const src = log.add("coingecko", "CoinGecko · price and volume, 90 days (hourly)", "/coins/{id}/market_chart?vs_currency=usd&days=90");
     hourly = toHourly(coinChart.prices);
-    history = { kind: "coin-market-chart", hours: hourly.length, sigmaHourly: hourlySigma(hourly), changePct: change(hourly), sourceId: src.id, spark: spark(coinChart.prices) };
+    history = { kind: "coin-market-chart", hours: hourly.length, sigmaHourly: hourlySigma(hourly), changePct: change(hourly), sourceId: src.id, spark: spark(coinChart.prices), returns: rounded(logReturns(hourly)) };
     const gv = median(coinChart.volumes.map((v) => v[1]).filter((v) => v > 0));
     globalVolume = gv ? { typicalDayUsd: gv, sourceId: src.id } : null;
   } else if (poolHist && poolHist.length > 48) {
     const src = log.add("coingecko", "CoinGecko · top pool hourly candles (up to 1,000 h)", "/onchain/networks/solana/pools/{pool}/ohlcv/hour?token={address}");
     const pts = poolHist.map((c) => [c[0] * 1000, c[4]] as [number, number]);
     hourly = toHourly(pts);
-    history = { kind: "pool-ohlcv", hours: hourly.length, sigmaHourly: hourlySigma(hourly), changePct: change(hourly), sourceId: src.id, spark: spark(pts) };
+    history = { kind: "pool-ohlcv", hours: hourly.length, sigmaHourly: hourlySigma(hourly), changePct: change(hourly), sourceId: src.id, spark: spark(pts), returns: rounded(logReturns(hourly)) };
   }
 
   let tradesOut: Plan["trades"] = null;
@@ -256,3 +257,7 @@ function spark(points: Array<[number, number]>, max = 120): Array<[number, numbe
   return out;
 }
 
+
+function rounded(xs: number[]): number[] {
+  return xs.map((x) => Math.round(x * 1e6) / 1e6);
+}
