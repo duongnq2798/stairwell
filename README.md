@@ -1,0 +1,70 @@
+# Stairwell
+
+**Jump, or take the stairs? An exit planner for Solana token positions.**
+
+You hold a position and want out. A price screen says it's worth $250k. Selling it in one swap can pay far less, and selling it slowly means the price can move while you wait. Stairwell measures both sides of that trade-off with live data, then helps you run the plan:
+
+- **The jump**: one live Jupiter quote for the whole position into USDC, next to the CoinGecko price. The gap is what selling at once costs.
+- **The stairs**: the same position in 2, 4, 8… up to 256 equal steps. For each count, Stairwell asks Jupiter to quote **one step of that exact size** and multiplies. Every row of the table is a real quote, not an impact model.
+- **The pace**: 30 days of the token's daily DEX volume from CoinGecko (summed over the pools that carry it) set the gap between steps, so each step is only 5, 10 or 20% of what trades meanwhile. Traders call this a participation cap.
+- **The risk**: 90 days of CoinGecko hourly prices give the typical swing over the schedule (a no-trend estimate drawn as a "fog" around the stairs), and a **replay**: the same schedule started at every hour of the last 90 days, with the share of starts that ended worse than the jump.
+- **The verdict**: *take the stairs* when the saving beats one typical price swing over the schedule, *close call* when it doesn't, *jump* when the saving is too small to bother (rules on `/method`, labelled as ours).
+- **The run sheet**: every step with its time and today's quote, a calendar file (.ics) with one reminder per step, a live **re-quote** of the next step against the plan, and, with your wallet connected, **hold to take the step**: Jupiter builds the swap for your address, you sign it in your wallet, the receipt is read from the chain, and the running shortfall against the planning price is kept in your browser.
+
+Every figure carries a chip (CG, JUP) that links to the API call it came from, and each plan can be downloaded as JSON.
+
+Found live on 3 Dec 2026, for an example size (quotes move, so the live page will differ): selling **$250k of BONK** at once was quoted at **$100.5k (−60%)**; **16 steps** over about 6.4 days at a 10% pace were quoted at **$248.8k (−0.5%)**. The stairs lose to the jump only if BONK's average sale price falls about 60% during the walk; none of about 2,000 hourly starts in the last 90 days did. For **$10k of JUP** the answer is the opposite: the stairs save about $10, less than a typical $32 swing over the schedule, so Stairwell says jump.
+
+> Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Trading & Financial Markets** track. All code was written from 3 Dec 2026. It shares a few helper files with the same author's other entries (the CoinGecko client, the Jupiter quote and swap builders, Wallet Standard connect); the product, its planner, pages and repo are separate.
+
+- **Live:** https://stairwell-phi.vercel.app
+- **Demo video:** https://stairwell-phi.vercel.app/demo.mp4
+
+| | |
+|---|---|
+| ![Home: the question, the planner form and a live example](docs/screenshots/1-home.png) | ![A plan: the verdict, the walk down with its price fog, and where each way down lands](docs/screenshots/2-plan.png) |
+| ![Every way down: one live quote per step size, with time, drift and history](docs/screenshots/3-every-way-down.png) | ![Run sheet: steps, calendar export, live re-quote and hold to take the step](docs/screenshots/4-run-sheet.png) |
+| ![The pace (daily volume vs the plan's daily pace) and the risk (90-day prices, replay)](docs/screenshots/5-pace-and-risk.png) | ![The plan on a phone](docs/screenshots/6-phone.png) |
+
+## How CoinGecko API is used
+
+| What it drives | Endpoint |
+|---|---|
+| Price, decimals, 24 h volume, reserves; SOL price for the fee estimate (one call) | `/onchain/networks/solana/tokens/multi/{mint,wSOL}?include=top_pools` |
+| Freeze / mint authority warning (a freeze authority can stop any plan) | `/onchain/networks/solana/tokens/{mint}/info` |
+| Which pools carry the token's volume, and how much of it | `/onchain/networks/solana/tokens/{mint}/pools?sort=h24_volume_usd_desc` |
+| **The pace**: 30 days of daily volume for up to 4 pools, summed by UTC day | `/onchain/networks/solana/pools/{pool}/ohlcv/day?token={mint}` |
+| **The risk**: 90 days of hourly prices (volatility, replay) and all-venue volume | `/coins/{id}/market_chart?vs_currency=usd&days=90` |
+| The risk for tokens CoinGecko doesn't list as a coin: up to 1,000 hourly candles | `/onchain/networks/solana/pools/{pool}/ohlcv/hour?token={mint}` |
+| "Sells this big" column: recent sells in the top pool at least one step large | `/onchain/networks/solana/pools/{pool}/trades?trade_volume_in_usd_greater_than={x}` |
+| Token search (CoinGecko-listed tokens first, so symbol impostors sink) | `/onchain/search/pools?network=solana&include=base_token` |
+| "Your positions" after you connect a wallet | `/onchain/wallets/{address}/balances?networks=solana` |
+
+All calls are made by the server; the key never reaches the browser. Attribution: "Data by CoinGecko API" in the header line and footer of every page.
+
+## How Solana is used
+
+- **Jupiter** (Solana's swap aggregator) quotes the jump and one step of every size into USDC; its route (Whirlpool, Meteora DLMM, …) and price impact are shown per step.
+- **Wallet Standard** connect (Phantom, Solflare, Backpack…) lists your positions and lets you **take a step**: the server asks Jupiter for a fresh quote and a swap built for your address, checks that you are the fee payer and the only signer, and your wallet signs and sends it. Stairwell never holds keys or funds.
+- **Solana RPC** confirms each step (`getSignatureStatuses`, `getTransaction`) and reads the USDC you actually received from the transaction's token balances. A step counts as done only after confirmation.
+
+## Is the math right?
+
+- Every dollar is a quote or a CoinGecko number; the JSON of any plan is at `/api/plan?mint=…&usd=…&p=10`.
+- The standard deviation of the average sale price of *n* steps Δ hours apart is σ·√(Δ·(n−1)(2n−1)/(6n)) for hourly log-volatility σ and no trend. Unit tests check it against a brute-force covariance sum and its σ√(T/3) limit.
+- The replay, pace, pool choice, volume sums, break-even, verdict rules, chart geometry, calendar file and the local step ledger are unit-tested (`pnpm test`, 57 tests).
+- Limits are listed on `/method`: quotes are snapshots and assume the pools refill between steps; pool refill speed, other sellers and news are not modelled; history includes its own trend and is not a forecast; hourly prices can't see swings inside an hour.
+
+## Run it
+
+```bash
+pnpm install
+cp .env.example .env.local   # add COINGECKO_API_KEY (Analyst/Pro key: COINGECKO_API_TIER=pro)
+pnpm dev                     # http://localhost:3000
+pnpm test                    # unit tests
+pnpm build                   # production build
+```
+
+Without a key the app runs in a labelled development mode on GeckoTerminal's keyless API (no price history, so no risk numbers).
+
+Not financial advice. Stairwell plans how to sell, never whether to.
