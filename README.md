@@ -13,7 +13,7 @@ You hold a position and want out. A price screen says it's worth $250k. Selling 
 
 Every figure carries a chip (CG, JUP) that links to the API call it came from, and each plan can be downloaded as JSON.
 
-Found live on 3 Dec 2026, for an example size (quotes move, so the live page will differ): selling **$250k of BONK** at once was quoted at **$100.5k (−60%)**; **16 steps** over about 6.4 days at a 10% pace were quoted at **$248.8k (−0.5%)**. The stairs lose to the jump only if BONK's average sale price falls about 60% during the walk; none of about 2,000 hourly starts in the last 90 days did. For **$10k of JUP** the answer is the opposite: the stairs save about $10, less than a typical $32 swing over the schedule, so Stairwell says jump.
+Found live on 3 Dec 2026 at 04:00 UTC, as in the demo video (quotes move, so the live page will differ): selling **$250k of BONK** at once was quoted at **$117.0k (−53%)**; **16 steps** over about 6.4 days at a 10% pace were quoted at **$249.4k (−0.2%)**. The stairs lose to the jump only if BONK's average sale price falls about 53% during the walk; none of about 2,000 hourly starts in the last 90 days did. For **$10k of JUP** the answer is the opposite: the stairs save only a few dollars, too little to be worth the extra transactions, so Stairwell says jump.
 
 > Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Trading & Financial Markets** track. All code was written from 3 Dec 2026. It shares a few helper files with the same author's other entries (the CoinGecko client, the Jupiter quote and swap builders, Wallet Standard connect); the product, its planner, pages and repo are separate.
 
