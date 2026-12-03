@@ -218,9 +218,9 @@ export function ConnectButton() {
           href="https://phantom.com/download"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center whitespace-nowrap rounded-pill border border-line-strong px-3 text-small text-ink hover:border-exit sm:px-4"
+          className="inline-flex h-10 items-center whitespace-nowrap rounded-pill border border-line-strong px-2.5 text-small text-ink hover:border-exit sm:px-4"
         >
-          <span className="sm:hidden">Get a wallet ↗</span>
+          <span className="sm:hidden">Wallet ↗</span>
           <span className="hidden sm:inline">Get a Solana wallet ↗</span>
         </a>
       ) : (

@@ -32,12 +32,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Link>
             </p>
           </div>
-          <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+          <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
             <Link href="/" className="flex items-center gap-2.5 text-ink" aria-label="Stairwell home">
               <Logo />
               <span className="font-display text-title font-extrabold leading-none tracking-tight">Stairwell</span>
             </Link>
-            <nav className="flex items-center gap-3.5 text-small whitespace-nowrap text-muted sm:gap-5">
+            <nav className="flex items-center gap-3 text-small whitespace-nowrap text-muted sm:gap-5">
               <Link href="/story" className="hover:text-ink">
                 Story
               </Link>
