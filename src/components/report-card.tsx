@@ -51,7 +51,7 @@ export function ReportCard({ data }: { data: ReportData }) {
             {lostUsd !== null && r.impact !== null ? (
               r.impact > 0 ? (
                 <>
-                  this seller&apos;s own selling cost {usd(lostUsd)}: {usd(r.impact * 100)} for every $100 sold.
+                  this seller&apos;s own selling cost {usd(lostUsd)}, about {per100(r.impact)} for every $100 sold.
                 </>
               ) : (
                 <>this seller got {pct(-r.impact, 2)} more than the market price at each moment.</>
@@ -214,4 +214,12 @@ function Tape({ data }: { data: ReportData }) {
       </ul>
     </div>
   );
+}
+
+/** A loss share said per $100 sold: 0.012 -> "$1.20", 0.00019 -> "1.9 cents". */
+function per100(share: number): string {
+  const dollars = share * 100;
+  if (dollars >= 1) return usd(dollars);
+  const cents = dollars * 100;
+  return `${cents < 10 ? cents.toFixed(1) : Math.round(cents)} cents`;
 }

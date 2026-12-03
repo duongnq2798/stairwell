@@ -4,6 +4,8 @@
 
 You hold a position and want out. A price screen says it's worth $250k. Selling it in one swap can pay far less, and selling it slowly means the price can move while you wait. Stairwell measures both sides of that trade-off with live data, then helps you run the plan:
 
+- **The 2-minute story** (`/story`): for someone who has never sold a token. One live example ($250k of BONK) told one idea per scene: what the screen says, what selling at once really pays, why (a pool sketch and a chart of cents per $1 against sale size, from the plan's own quotes), the stairs, the price fog, and a 100-dot chart of how often the plan ended worse over the last 90 days. Every number is live; dotted words open a plain meaning when tapped.
+
 - **The jump**: one live Jupiter quote for the whole position into USDC, next to the CoinGecko price. The gap is what selling at once costs.
 - **The stairs**: the same position in 2, 4, 8… up to 256 equal steps. For each count, Stairwell asks Jupiter to quote **one step of that exact size** and multiplies. Every row of the table is a real quote, not an impact model.
 - **The pace**: 30 days of the token's daily DEX volume from CoinGecko (summed over the pools that carry it) set the gap between steps, so each step is only 5, 10 or 20% of what trades meanwhile. Traders call this a participation cap.
@@ -14,7 +16,7 @@ You hold a position and want out. A price screen says it's worth $250k. Selling 
 - **Auto-run**: or hand the remaining steps to **Jupiter's DCA** (Trigger API v2) as one order: same amount, steps and gap. Your wallet signs a login message and one deposit into your own Jupiter vault; the keeper sells a round per gap and pays the USDC to your wallet. Before your wallet sees the deposit, Stairwell reads it: you must be the only signer and fee payer, only the programs a token deposit needs, exactly the amount you asked, only into your vault, no token approvals; anything else is stopped. The custody (a Privy-managed vault), the keeper's uncappable slippage and the $10-a-round minimum are stated before you start, and you can stop it any time to get the rest back.
 - **The report card**: grade a sale that already happened, yours or anyone's. From a wallet's sells in CoinGecko's trade feed (or from transaction signatures read on chain), each fill is measured against the 5-minute CoinGecko candle it fell in. The shortfall against the arrival price splits exactly into **impact** (what the fills gave up: the seller's doing) and **market move** (luck), with the interval VWAP and the share of the pool's volume. The grade is on impact only, with bands labelled as ours. Steps taken by hand or by auto-run link straight to it.
 
-Every figure carries a chip (CG, JUP) that links to the API call it came from, and each plan can be downloaded as JSON.
+Every plan opens with **In plain words**: three sentences from the same numbers (what selling at once pays and loses, in cents of every dollar; what the stairs pay; the catch, with the replay result). Jargon (pool, price impact, replay, VWAP, vault…) is a dotted word with a one-line meaning, and `/method` lists them all under *Words we use*. Every figure carries a chip (CG, JUP) that links to the API call it came from, and each plan can be downloaded as JSON.
 
 Found live on 3 Dec 2026 at about 07:00 UTC, as in the demo video (quotes move, so the live page will differ): selling **$250k of BONK** at once was quoted at **$92.1k (−63%)**; **16 steps** over about 6.5 days at a 10% pace were quoted at **$248.8k (−0.5%)**. The stairs lose to the jump only if BONK's average sale price falls about 63% during the walk; none of 2,005 hourly starts in the last 90 days did. For **$10k of JUP** the answer is the opposite: the stairs save only $7, not worth the extra transaction, so Stairwell says jump.
 
@@ -30,6 +32,8 @@ Found live on 3 Dec 2026 at about 07:00 UTC, as in the demo video (quotes move, 
 | ![Risk lab: every schedule on a cost-against-swing map, and the chosen one through 2,000 resampled histories](docs/screenshots/5-risk-lab.png) | ![Run sheet: steps, calendar export, live re-quote and hold to take the step](docs/screenshots/6-run-sheet.png) |
 | ![Auto-run on Jupiter: the remaining steps as one DCA order, with custody, slippage, fees and limits stated](docs/screenshots/7-auto-run.png) | ![Report card index: wallets selling in pieces today, from CoinGecko's trade feed](docs/screenshots/8-report-index.png) |
 | ![Report card: grade, impact against the market at each fill, market move, VWAP](docs/screenshots/9-report-card.png) | ![The plan on a phone](docs/screenshots/10-phone.png) |
+| ![The 2-minute story: one live example, one idea per scene](docs/screenshots/11-story.png) | ![The story's replay scene: 100 dots, one per hundredth of the past starts](docs/screenshots/12-story-replay.png) |
+| ![Why selling in pieces can pay more: cents per $1 against sale size, from live quotes, and a three-frame pool sketch](docs/screenshots/13-why.png) | ![The story on a phone](docs/screenshots/14-story-phone.png) |
 
 ## How CoinGecko API is used
 
@@ -64,7 +68,7 @@ All calls are made by the server; the key never reaches the browser. Attribution
 - Risk lab: the swing of the proceeds is σ·√(Σᵢ Σⱼ outᵢ·outⱼ·min(tᵢ, tⱼ)); tests match it to the closed form for equal steps and to a brute-force covariance sum, and check the frontier, the stress move and that the seeded simulation is repeatable.
 - Report card: (1 − shortfall) = (1 − impact) × (1 + market move) holds exactly and is tested, with the VWAP, the candle lookup (a quiet minute takes the last close, within 6 hours) and the grade bands.
 - Auto-run: the deposit check is tested on real transactions built with `@solana/web3.js`, including a deposit split to a stranger, a hidden token approval, SOL sent elsewhere, a destination hidden in a lookup table and an inflated priority fee.
-- The replay, pace, pool choice, volume sums, break-even, verdict rules, chart geometry, calendar file and the local step ledger are unit-tested too (`pnpm test`, 96 tests).
+- The replay, pace, pool choice, volume sums, break-even, verdict rules, chart geometry, calendar file and the local step ledger are unit-tested too (`pnpm test`, 97 tests).
 - Limits are listed on `/method`: quotes are snapshots and assume the pools refill between steps; pool refill speed, other sellers and news are not modelled; history includes its own trend and is not a forecast; hourly prices can't see swings inside an hour.
 
 ## Run it
