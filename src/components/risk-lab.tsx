@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { frontier, impactCurve, schedule, seedFrom, simulate, underMove, type Schedule, type Shape } from "@/lib/lab";
 import { pct, usd } from "@/lib/format";
 import { duration } from "@/lib/plan";
 import type { Plan, Source } from "@/lib/types";
 import { SourceChip } from "./source-chip";
+import { niceTicks, useWidth } from "./use-width";
 
 type Sources = Record<string, Source>;
 
@@ -158,30 +159,6 @@ function label(p: Schedule): string {
 }
 
 /* ---------- shared chart helpers ---------- */
-
-function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
-  const ref = useRef<T>(null);
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.floor(e.contentRect.width))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, w];
-}
-
-function niceTicks(lo: number, hi: number, count = 4): number[] {
-  const span = hi - lo;
-  if (!(span > 0)) return [lo];
-  const raw = span / count;
-  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
-  const out: number[] = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v);
-  return out;
-}
 
 /* ---------- 1. the map ---------- */
 

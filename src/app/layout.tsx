@@ -38,6 +38,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="font-display text-title font-extrabold leading-none tracking-tight">Stairwell</span>
             </Link>
             <nav className="flex items-center gap-5 text-small text-muted">
+              <Link href="/report" className="hover:text-ink">
+                Report card
+              </Link>
               <Link href="/method" className="hidden hover:text-ink sm:inline">
                 How it works
               </Link>

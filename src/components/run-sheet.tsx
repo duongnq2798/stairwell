@@ -332,7 +332,13 @@ function Shortfall({ plan, option, ledger }: { plan: Plan; option: PlanOption; l
         </span>
       </p>
       <Explorer sig={last.sig} />
-      <p className="mt-2 text-caption text-muted">Kept only in this browser. Nothing about your steps is sent to Stairwell.</p>
+      <p className="mt-3 text-small">
+        <a href={`/report?mint=${plan.token.mint}&tx=${ledger.map((e) => e.sig).join(",")}`} className="text-exit underline">
+          Report card for these steps →
+        </a>{" "}
+        <span className="text-caption text-muted">every step against CoinGecko candles; the signatures go in the link.</span>
+      </p>
+      <p className="mt-2 text-caption text-muted">Kept only in this browser. Nothing about your steps is sent to Stairwell unless you open the report card.</p>
     </div>
   );
 }
