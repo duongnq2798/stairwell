@@ -1,7 +1,14 @@
+import "server-only";
 import { cached, getJson, HttpError, limiter } from "./http";
 import { USDC } from "./coingecko";
 
-const JUP_BASE = process.env.JUPITER_API_BASE?.trim() || "https://lite-api.jup.ag/swap/v1";
+/**
+ * With a Jupiter API key (server-only env), quotes and swaps use api.jup.ag with the key; without one, the keyless
+ * lite-api endpoint. The key is sent only from this server and never reaches the browser.
+ */
+const JUP_KEY = process.env.JUPITER_API_KEY?.trim() || null;
+export const JUP_BASE = process.env.JUPITER_API_BASE?.trim() || (JUP_KEY ? "https://api.jup.ag/swap/v1" : "https://lite-api.jup.ag/swap/v1");
+export const JUP_HEADERS: Record<string, string> = JUP_KEY ? { "x-api-key": JUP_KEY } : {};
 const limit = limiter(4);
 
 export interface JupQuote {
@@ -32,7 +39,7 @@ export async function quoteToUsdc(mint: string, amountRaw: string, slippageBps =
     `&amount=${amountRaw}&slippageBps=${slippageBps}&swapMode=ExactIn`;
   try {
     const quote = await cached(`jup:${mint}:${amountRaw}:${slippageBps}`, 30_000, () =>
-      limit(() => getJson<JupQuote>(url, { timeoutMs: 10_000, retries: 1 })),
+      limit(() => getJson<JupQuote>(url, { timeoutMs: 10_000, retries: 1, headers: JUP_HEADERS })),
     );
     const route = [...new Set(quote.routePlan.map((r) => r.swapInfo.label ?? "Unknown venue"))];
     return { ok: true, quote, outUsdc: Number(quote.outAmount) / 1e6, route };
@@ -48,4 +55,4 @@ export async function quoteToUsdc(mint: string, amountRaw: string, slippageBps =
   }
 }
 
-export const JUPITER_QUOTE_ENDPOINT = "lite-api.jup.ag/swap/v1/quote";
+export const JUPITER_QUOTE_ENDPOINT = `${JUP_BASE.replace(/^https?:\/\//, "")}/quote`;

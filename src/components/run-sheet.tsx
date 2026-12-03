@@ -5,6 +5,7 @@ import { amount as fmtAmount, groupAddress, pct, usd } from "@/lib/format";
 import { duration } from "@/lib/plan";
 import { buildIcs, cleanSymbol, ledgerKey, readLedger, stepAmountRaw, writeLedger, type LedgerEntry } from "@/lib/run";
 import type { Plan, PlanOption, Source } from "@/lib/types";
+import { AutoRun, useAutoRecord } from "./auto-run";
 import { HoldButton } from "./hold-button";
 import { SourceChip } from "./source-chip";
 import { Untrusted } from "./untrusted";
@@ -36,6 +37,9 @@ export function RunSheet({ plan, option, sources }: { plan: Plan; option: PlanOp
   const done = ledger.length;
   const n = option.slices;
   const shown = n <= 8 ? Array.from({ length: n }, (_, i) => i) : [0, 1, 2, 3, 4, 5, n - 1];
+  const auto = useAutoRecord(plan.token.mint);
+  const [picked, setMode] = useState<"manual" | "auto" | null>(null);
+  const mode = picked ?? (auto ? "auto" : "manual");
 
   function downloadIcs() {
     const ics = buildIcs({
@@ -101,7 +105,39 @@ export function RunSheet({ plan, option, sources }: { plan: Plan; option: PlanOp
         quoted again before it is sold: the price will have moved.
       </p>
 
-      {done < n && <NextStep plan={plan} option={option} index={done} ledgerKeyValue={key} ledger={ledger} />}
+      {done < n && n - done >= 2 && (
+        <div role="radiogroup" aria-label="How to take the steps" className="mt-6 inline-flex rounded-pill border border-line-strong bg-surface p-1 text-small">
+          {(
+            [
+              ["manual", "Sign each step myself"],
+              ["auto", "Auto-run on Jupiter"],
+            ] as const
+          ).map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => setMode(m)}
+              className={`press h-9 rounded-pill px-4 ${mode === m ? "bg-exit text-exit-ink" : "text-muted hover:text-ink"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === "auto" && done < n && n - done >= 2 ? (
+        <AutoRun plan={plan} option={option} done={done} />
+      ) : (
+        <>
+          {auto && done < n && (
+            <p className="mt-6 rounded-card border border-caution bg-surface p-3 text-small text-ink">
+              An auto-run for this token from this wallet is on Jupiter. Selling steps by hand as well would sell more than the plan.
+            </p>
+          )}
+          {done < n && <NextStep plan={plan} option={option} index={done} ledgerKeyValue={key} ledger={ledger} />}
+        </>
+      )}
       {done > 0 && <Shortfall plan={plan} option={option} ledger={ledger} />}
     </section>
   );

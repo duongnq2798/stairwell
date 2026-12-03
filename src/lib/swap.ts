@@ -2,7 +2,7 @@ import "server-only";
 import { VersionedTransaction } from "@solana/web3.js";
 import { USDC, WSOL } from "./coingecko";
 import { getJson, HttpError } from "./http";
-import type { JupQuote } from "./jupiter";
+import { JUP_BASE, JUP_HEADERS, type JupQuote } from "./jupiter";
 import { tokenDelta, type TokenBal } from "./receipt";
 import { isValidSolanaAddress, rpc } from "./solana-rpc";
 
@@ -12,7 +12,6 @@ import { isValidSolanaAddress, rpc } from "./solana-rpc";
  * sends it from their wallet. Thin Ice never holds keys or funds.
  */
 
-const JUP_BASE = process.env.JUPITER_API_BASE?.trim() || "https://lite-api.jup.ag/swap/v1";
 export const SWAP_SLIPPAGE_BPS = 100;
 /** Ceiling on the priority fee Jupiter may add: 0.0002 SOL. */
 export const MAX_PRIORITY_LAMPORTS = 200_000;
@@ -52,7 +51,7 @@ export async function buildSellToUsdc(input: { owner: string; mint: string; amou
     quote = await getJson<JupQuote>(
       `${JUP_BASE}/quote?inputMint=${mint}&outputMint=${USDC}&amount=${amountRaw}` +
         `&slippageBps=${SWAP_SLIPPAGE_BPS}&swapMode=ExactIn&restrictIntermediateTokens=true`,
-      { timeoutMs: 10_000, retries: 1 },
+      { timeoutMs: 10_000, retries: 1, headers: JUP_HEADERS },
     );
   } catch (e) {
     if (e instanceof HttpError && (e.status === 400 || e.status === 404)) throw new SwapError("no-route", "Jupiter found no route to USDC.");
@@ -68,7 +67,7 @@ export async function buildSellToUsdc(input: { owner: string; mint: string; amou
   try {
     built = await getJson(`${JUP_BASE}/swap`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...JUP_HEADERS },
       body: JSON.stringify({
         quoteResponse: quote,
         userPublicKey: owner,

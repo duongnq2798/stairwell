@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIcs, cleanSymbol, ledgerKey, readLedger, stepAmountRaw } from "./run";
+import { autoRunShape, buildIcs, cleanSymbol, ledgerKey, readAuto, readLedger, stepAmountRaw } from "./run";
 
 describe("stepAmountRaw", () => {
   it("gives the last step the remainder", () => {
@@ -45,5 +45,45 @@ describe("calendar", () => {
   it("cleans symbols", () => {
     expect(cleanSymbol("$WIF")).toBe("$WIF");
     expect(cleanSymbol("BO\nNK<x>")).toBe("BONKx");
+  });
+});
+
+describe("autoRunShape", () => {
+  const base = { totalRaw: "1003", sliceRaw: "100", steps: 10, done: 0, gapHours: 2.5, sliceUsd: 25, isUsdc: false };
+  it("turns the remaining steps into one order", () => {
+    const s = autoRunShape(base);
+    expect(s).toMatchObject({ ok: true, amountRaw: "1003", rounds: 10, intervalSeconds: 9000 });
+    const later = autoRunShape({ ...base, done: 4 });
+    expect(later.amountRaw).toBe("603");
+    expect(later.rounds).toBe(6);
+  });
+  it("keeps Jupiter's limits", () => {
+    expect(autoRunShape({ ...base, gapHours: 0.001 }).intervalSeconds).toBe(60);
+    expect(autoRunShape({ ...base, done: 9 }).ok).toBe(false);
+    const small = autoRunShape({ ...base, sliceUsd: 10.5 });
+    expect(small.ok).toBe(false);
+    expect(small.reasons[0]).toContain("Pick fewer steps");
+    expect(autoRunShape({ ...base, isUsdc: true }).ok).toBe(false);
+  });
+});
+
+describe("readAuto", () => {
+  const rec = {
+    id: "019f02b5-0400-72cc",
+    wallet: "AfLprrVtBtKvW6cEVyjTU7r9uBmNpfY5mPoqpm2wdsAJ",
+    mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    vault: "AfLprrVtBtKvW6cEVyjTU7r9uBmNpfY5mPoqpm2wdsAJ",
+    amountRaw: "1000",
+    rounds: 4,
+    intervalSeconds: 3600,
+    createdAt: "2026-12-03T00:00:00.000Z",
+    depositSig: null,
+  };
+  it("reads a good record and drops tampered ones", () => {
+    expect(readAuto(JSON.stringify(rec))).toEqual(rec);
+    expect(readAuto(JSON.stringify({ ...rec, id: "../x" }))).toBeNull();
+    expect(readAuto(JSON.stringify({ ...rec, vault: "<script>" }))).toBeNull();
+    expect(readAuto("{")).toBeNull();
+    expect(readAuto(null)).toBeNull();
   });
 });

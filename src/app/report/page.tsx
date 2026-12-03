@@ -37,7 +37,7 @@ async function Loader({ searchParams }: { searchParams: Promise<SP> }) {
   if (!tx.length && !(mint && wallet)) return <Index />;
   let data: ReportData;
   try {
-    data = await buildReportData({ mint, wallet, tx });
+    data = await buildReportData({ mint, wallet, tx, vault: one(sp.vault) });
   } catch (e) {
     if (e instanceof ReportError) return <Problem code={e.code} body={e.message} />;
     return <Problem code="upstream" body="A data source didn't answer in time. Try again in a minute." />;

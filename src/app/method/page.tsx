@@ -19,9 +19,15 @@ const CALLS: Array<[string, string, string]> = [
   ["CoinGecko", "/onchain/networks/solana/pools/{pool}/trades?trade_volume_in_usd_greater_than={x}", "Recent sells in the top pool at least one step large"],
   ["CoinGecko", "/onchain/search/pools?network=solana", "Token search box"],
   ["CoinGecko", "/onchain/wallets/{address}/balances?networks=solana", "Your positions, when you connect a wallet"],
-  ["Jupiter", "lite-api.jup.ag/swap/v1/quote", "One quote for the whole position and one for each step size"],
-  ["Jupiter", "lite-api.jup.ag/swap/v1/swap", "Builds the step's swap for your wallet to sign (checked: you are the only signer and fee payer)"],
+  ["Jupiter", "api.jup.ag/swap/v1/quote (lite-api.jup.ag without a key)", "One quote for the whole position and one for each step size"],
+  ["Jupiter", "api.jup.ag/swap/v1/swap (lite-api.jup.ag without a key)", "Builds the step's swap for your wallet to sign (checked: you are the only signer and fee payer)"],
   ["Solana RPC", "getSignatureStatuses, getTransaction", "Confirms each step and reads what you received from the chain"],
+  ["CoinGecko", "/onchain/networks/solana/pools/{pool}/trades", "Report card: a wallet's sells in the token's top 3 pools over the last 24 h"],
+  ["CoinGecko", "/onchain/networks/solana/pools/{pool}/ohlcv/minute?aggregate=5", "Report card: the market at each fill (hourly candles for windows over ~3 days)"],
+  ["Solana RPC", "getTransaction (jsonParsed)", "Report card: what each signature sold and received, from token balance changes"],
+  ["Jupiter", "api.jup.ag/trigger/v2/auth/challenge, /auth/verify", "Auto-run: your wallet signs a login message (moves nothing)"],
+  ["Jupiter", "api.jup.ag/trigger/v2/vault, /deposit/craft, /orders/dca", "Auto-run: your vault, the deposit we check before your wallet signs it, the schedule"],
+  ["Jupiter", "api.jup.ag/trigger/v2/orders/history/dca, /orders/dca/cancel", "Auto-run: progress and fills, and stopping with the rest returned"],
 ];
 
 export default function Method() {
@@ -109,6 +115,48 @@ export default function Method() {
         </p>
       </Section>
 
+      <Section title="The risk lab">
+        <p>
+          The lab re-prices schedules you didn&apos;t pick. Each step&apos;s cost comes from the impact curve the plan&apos;s own Jupiter quotes measured (what a step keeps,
+          by size, interpolated in log size). Two shapes: equal steps, and bigger-first steps (the first three times the last, shrinking geometrically). The swing is the
+          standard deviation of the proceeds if the price walks randomly at the measured hourly volatility while you sell: σ·√(Σᵢ Σⱼ outᵢ·outⱼ·min(tᵢ, tⱼ)). The schedules
+          that no other beats on both cost and swing form the frontier; the slider picks the one that minimises cost + k × swing.
+        </p>
+        <p>
+          The simulation replays the token&apos;s own hourly returns in 24-hour blocks, drawn at random (2,000 paths, a fixed seed per plan so the numbers don&apos;t jump).
+          The trend over the window is taken out unless you tick the box, so a token that only went up doesn&apos;t make waiting look free. The stress slider moves the
+          price in a straight line over the walk and shows where the stairs stop paying.
+        </p>
+      </Section>
+
+      <Section title="The report card">
+        <p>
+          The report card grades a sale that already happened: from a wallet&apos;s sells in the CoinGecko trade feed (top 3 pools, last 24 h, trades of $200 or more), or
+          from transaction signatures read on chain. The market at each fill is the typical price, (high + low + close) ÷ 3, of the 5-minute CoinGecko candle it fell
+          in, or the last close within 6 hours when the pool was quiet. The arrival price is the open of the first fill&apos;s candle.
+        </p>
+        <p>
+          Shortfall against arrival splits exactly in two: (1 − shortfall) = (1 − impact) × (1 + market move). Impact is what the fills gave up against the market at each
+          moment (spread and price impact: the seller&apos;s doing). The market move is luck. The grade is on impact only, with our bands: A up to 0.3%, B up to 1%, C up
+          to 2.5%, D up to 5%, F beyond. The interval VWAP and the share of the pool&apos;s volume are shown alongside.
+        </p>
+      </Section>
+
+      <Section title="Auto-run">
+        <p>
+          Instead of signing every step, you can hand the remaining steps to Jupiter as one DCA order: the same amount, the same number of steps, the same gap. Your wallet
+          signs a login message (it moves nothing) and one deposit into your own Jupiter vault, a custodial account run for Jupiter by Privy. Before your wallet sees the
+          deposit, our server reads it: you must be the only signer and the fee payer, it may only call the programs a token deposit needs, it must move exactly the
+          amount you asked, only to your vault, and grant no token permissions. A deposit that fails any check is never shown to your wallet. A stop is checked the same
+          way: nothing may leave your wallet.
+        </p>
+        <p>
+          Jupiter&apos;s keeper then sells one round per gap and sends the USDC to your wallet. It sets each round&apos;s slippage from live markets; you can&apos;t cap it,
+          so the 1% minimum of a hand-signed step does not apply. Each round must be worth at least $10 (we ask for $11), rounds are equal, and a wallet can have 10 live
+          orders. The fills link to the report card, read from the chain.
+        </p>
+      </Section>
+
       <Section title="Where it stops">
         <ul className="list-disc space-y-1 pl-5">
           <li>Quotes are snapshots. The next step will be quoted against different pools and a different price.</li>
@@ -116,6 +164,9 @@ export default function Method() {
           <li>Volatility and replays come from past prices. A token that fell over the window makes slow plans look worse; one that rose makes them look better.</li>
           <li>Hourly prices can&apos;t see swings inside an hour, so short schedules look calmer than they are.</li>
           <li>Jupiter&apos;s free endpoint may route differently from the app you use to sell.</li>
+          <li>The risk lab&apos;s cost curve is today&apos;s quotes; its swing assumes a random walk, and its simulation can only replay the past it was given.</li>
+          <li>The report card&apos;s trade feed covers the last 24 hours and the top 3 pools. Sells through other pools need their signatures.</li>
+          <li>An auto-run trusts Jupiter&apos;s keeper and Privy&apos;s vault while your tokens wait. Stairwell can check the deposit, not how the keeper sells.</li>
           <li>Token names and symbols come from onchain metadata, set by anyone. They are shown in mono and never as links.</li>
         </ul>
       </Section>

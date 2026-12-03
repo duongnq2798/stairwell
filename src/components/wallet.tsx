@@ -10,9 +10,15 @@ import {
   type StandardDisconnectFeature,
   type StandardEventsFeature,
 } from "@wallet-standard/features";
-import { SolanaSignAndSendTransaction, type SolanaSignAndSendTransactionFeature } from "@solana/wallet-standard-features";
+import {
+  SolanaSignAndSendTransaction,
+  SolanaSignMessage,
+  SolanaSignTransaction,
+  type SolanaSignAndSendTransactionFeature,
+  type SolanaSignMessageFeature,
+  type SolanaSignTransactionFeature,
+} from "@solana/wallet-standard-features";
 import bs58 from "bs58";
-import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 /**
@@ -35,6 +41,13 @@ interface WalletState {
   disconnect: () => Promise<void>;
   /** Asks the wallet to sign and send base64 transaction bytes. Returns the base58 signature. */
   signAndSend: (txBase64: string) => Promise<string>;
+  /** Whether the connected wallet can sign a message / sign a transaction without sending it. */
+  canSignMessage: boolean;
+  canSignTransaction: boolean;
+  /** Signs UTF-8 text. Returns the base58 signature. */
+  signMessage: (text: string) => Promise<string>;
+  /** Signs base64 transaction bytes without sending them. Returns the signed bytes as base64. */
+  signTransaction: (txBase64: string) => Promise<string>;
 }
 
 const Ctx = createContext<WalletState | null>(null);
@@ -122,9 +135,37 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [account],
   );
 
+  const signMessage = useCallback(
+    async (text: string) => {
+      const w = walletRef.current;
+      if (!w || !account) throw new Error("Connect your wallet first.");
+      if (!(SolanaSignMessage in w.features)) throw new Error("This wallet can't sign messages.");
+      const [out] = await (w.features as SolanaSignMessageFeature)[SolanaSignMessage].signMessage({ account, message: new TextEncoder().encode(text) });
+      return bs58.encode(out.signature);
+    },
+    [account],
+  );
+
+  const signTransaction = useCallback(
+    async (txBase64: string) => {
+      const w = walletRef.current;
+      if (!w || !account) throw new Error("Connect your wallet first.");
+      if (!(SolanaSignTransaction in w.features)) throw new Error("This wallet can't sign a transaction without sending it.");
+      const bytes = Uint8Array.from(atob(txBase64), (c) => c.charCodeAt(0));
+      const [out] = await (w.features as SolanaSignTransactionFeature)[SolanaSignTransaction].signTransaction({ account, chain: CHAIN, transaction: bytes });
+      let bin = "";
+      for (const b of out.signedTransaction) bin += String.fromCharCode(b);
+      return btoa(bin);
+    },
+    [account],
+  );
+
+  const canSignMessage = !!wallet && SolanaSignMessage in wallet.features;
+  const canSignTransaction = !!wallet && SolanaSignTransaction in wallet.features;
+
   const value = useMemo<WalletState>(
-    () => ({ wallets, wallet, account, address: account?.address ?? null, status, error, connect, disconnect, signAndSend }),
-    [wallets, wallet, account, status, error, connect, disconnect, signAndSend],
+    () => ({ wallets, wallet, account, address: account?.address ?? null, status, error, connect, disconnect, signAndSend, canSignMessage, canSignTransaction, signMessage, signTransaction }),
+    [wallets, wallet, account, status, error, connect, disconnect, signAndSend, canSignMessage, canSignTransaction, signMessage, signTransaction],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -154,10 +195,10 @@ export function ConnectButton() {
   if (address) {
     return (
       <div className="flex items-center gap-3 text-small">
-        <Link href={`/w/${address}`} className="inline-flex items-center gap-2 text-ink hover:text-exit">
+        <span className="ledger inline-flex items-center gap-2 text-ink" title={address}>
           <span aria-hidden="true" className="size-2 rounded-full" style={{ background: "var(--color-exit)" }} />
-          Your report
-        </Link>
+          {address.slice(0, 4)}…{address.slice(-4)}
+        </span>
         <button type="button" onClick={() => void disconnect()} className="text-muted hover:text-ink">
           Disconnect
         </button>

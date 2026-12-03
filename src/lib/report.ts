@@ -154,7 +154,7 @@ export function ownerDeltas(tx: ParsedTx, owner: string): Map<string, number> {
 const rpcLimit = limiter(3);
 
 /** Fills read from the chain: each signature must sell `mint` (or the token it sold most of) for USDC or USDT. */
-async function fillsFromSignatures(sigs: string[], walletIn: string | null, mintIn: string | null, log: SourceLog) {
+async function fillsFromSignatures(sigs: string[], walletIn: string | null, mintIn: string | null, log: SourceLog, vault: string | null = null) {
   const src = log.add("solana-rpc", "Solana RPC · your transactions (token balance changes)", "getTransaction(signature, jsonParsed)");
   const skipped: string[] = [];
   const parsed = await Promise.all(
@@ -176,6 +176,8 @@ async function fillsFromSignatures(sigs: string[], walletIn: string | null, mint
     if (!owner) continue;
     wallet = owner;
     const d = ownerDeltas(tx, owner);
+    // An auto-run round sells from the seller's Jupiter vault and pays the USDC to the wallet: count both as the seller.
+    if (vault && vault !== owner) for (const [m, v] of ownerDeltas(tx, vault)) d.set(m, (d.get(m) ?? 0) + v);
     const sold = mint ?? [...d.entries()].filter(([m, v]) => v < 0 && !STABLES.has(m)).sort((a, b) => a[1] - b[1])[0]?.[0] ?? null;
     if (!sold) {
       skipped.push(`${sig.slice(0, 8)}… sold nothing we can read`);
@@ -203,10 +205,11 @@ async function candlesFor(pool: string, mint: string, firstMs: number, lastMs: n
   return { candles: list, timeframe: c.timeframe === "minute" ? "5-minute" : "hourly" };
 }
 
-export async function buildReportData(q: { mint?: string | null; wallet?: string | null; tx?: string[] }): Promise<ReportData> {
+export async function buildReportData(q: { mint?: string | null; wallet?: string | null; tx?: string[]; vault?: string | null }): Promise<ReportData> {
   const log = new SourceLog();
   const wallet = q.wallet && isValidSolanaAddress(q.wallet) ? q.wallet : null;
   if (q.wallet && !wallet) throw new ReportError("invalid-input", "That isn't a Solana wallet address.");
+  const vault = q.vault && isValidSolanaAddress(q.vault) ? q.vault : null;
   const sigs = (q.tx ?? []).filter((s) => /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(s)).slice(0, 64);
   let mint = q.mint && isValidSolanaAddress(q.mint) ? q.mint : null;
   if (!sigs.length && !(mint && wallet)) throw new ReportError("invalid-input", "Give a token and a wallet, or the signatures of the sales.");
@@ -217,7 +220,7 @@ export async function buildReportData(q: { mint?: string | null; wallet?: string
   let skipped: string[] = [];
   let who = wallet;
   if (sigs.length) {
-    const r = await fillsFromSignatures(sigs, wallet, mint, log);
+    const r = await fillsFromSignatures(sigs, wallet, mint, log, vault);
     fills = r.fills;
     who = r.wallet;
     mint = r.mint;

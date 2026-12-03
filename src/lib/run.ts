@@ -91,3 +91,79 @@ export function buildIcs(p: {
   lines.push("END:VCALENDAR");
   return lines.join("\r\n") + "\r\n";
 }
+
+/* ---------------- Auto-run (Jupiter DCA) ---------------- */
+
+/** Jupiter's DCA rules, with a margin on the $10-per-round minimum so a small price dip doesn't fail the order. */
+export const AUTO = { minRoundUsd: 10, safeRoundUsd: 11, minRounds: 2, minIntervalS: 60, maxIntervalS: 31_536_000 } as const;
+
+export interface AutoRunShape {
+  ok: boolean;
+  /** Why it can't run, in plain words (empty when ok). */
+  reasons: string[];
+  /** What the order would sell: the steps not yet taken. */
+  amountRaw: string;
+  rounds: number;
+  intervalSeconds: number;
+  /** One round at the plan's screen price. */
+  roundUsd: number;
+}
+
+/** The remaining steps of a plan as one Jupiter DCA order: same total, same number of steps, same gap. */
+export function autoRunShape(p: { totalRaw: string; sliceRaw: string; steps: number; done: number; gapHours: number; sliceUsd: number; isUsdc: boolean }): AutoRunShape {
+  const rounds = Math.max(0, p.steps - p.done);
+  let amount = BigInt(0);
+  for (let i = p.done; i < p.steps; i++) amount += BigInt(stepAmountRaw(p.totalRaw, p.sliceRaw, p.steps, i));
+  const intervalSeconds = Math.min(AUTO.maxIntervalS, Math.max(AUTO.minIntervalS, Math.round(p.gapHours * 3600)));
+  const reasons: string[] = [];
+  if (p.isUsdc) reasons.push("This is already USDC.");
+  if (rounds < AUTO.minRounds) reasons.push(rounds === 1 ? "Only one step is left: take it yourself." : "No steps are left.");
+  if (p.sliceUsd < AUTO.safeRoundUsd)
+    reasons.push(
+      `Each step is worth about $${p.sliceUsd.toFixed(2)}. Jupiter needs at least $${AUTO.minRoundUsd} a round, and we ask for $${AUTO.safeRoundUsd} so a small dip doesn't fail it. Pick fewer steps.`,
+    );
+  return { ok: reasons.length === 0, reasons, amountRaw: amount.toString(), rounds, intervalSeconds, roundUsd: p.sliceUsd };
+}
+
+export interface AutoRecord {
+  id: string;
+  wallet: string;
+  mint: string;
+  vault: string;
+  amountRaw: string;
+  rounds: number;
+  intervalSeconds: number;
+  createdAt: string;
+  depositSig: string | null;
+}
+
+export function autoKey(wallet: string, mint: string): string {
+  return `stairwell:auto:v1:${wallet}:${mint}`;
+}
+
+const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,90}$/;
+
+/** Parses the stored auto-run record; anything malformed is dropped rather than trusted. */
+export function readAuto(raw: string | null): AutoRecord | null {
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as Partial<AutoRecord>;
+    if (typeof o.id !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(o.id)) return null;
+    for (const k of ["wallet", "mint", "vault"] as const) if (typeof o[k] !== "string" || !B58.test(o[k] as string)) return null;
+    if (typeof o.amountRaw !== "string" || !/^\d{1,30}$/.test(o.amountRaw)) return null;
+    if (!Number.isInteger(o.rounds) || !Number.isInteger(o.intervalSeconds)) return null;
+    return {
+      id: o.id,
+      wallet: o.wallet as string,
+      mint: o.mint as string,
+      vault: o.vault as string,
+      amountRaw: o.amountRaw,
+      rounds: o.rounds as number,
+      intervalSeconds: o.intervalSeconds as number,
+      createdAt: typeof o.createdAt === "string" ? o.createdAt : new Date(0).toISOString(),
+      depositSig: typeof o.depositSig === "string" && B58.test(o.depositSig) ? o.depositSig : null,
+    };
+  } catch {
+    return null;
+  }
+}
