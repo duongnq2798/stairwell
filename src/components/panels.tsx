@@ -153,7 +153,7 @@ export function RiskPanel({ plan, sources }: { plan: Plan; sources: Sources }) {
 }
 
 /** Every API call behind the page, in order. Each number's chip links here. */
-export function SourcesList({ sources, generatedAt }: { sources: Source[]; generatedAt: string }) {
+export function SourcesList({ sources, generatedAt, jsonHref }: { sources: Source[]; generatedAt: string; jsonHref?: string }) {
   return (
     <section aria-labelledby="sources" className="rounded-card border border-line bg-surface p-4 sm:p-6">
       <p className="sign text-muted">Sources</p>
@@ -162,6 +162,15 @@ export function SourcesList({ sources, generatedAt }: { sources: Source[]; gener
       </h2>
       <p className="mt-1 text-small text-muted">
         Built {new Date(generatedAt).toISOString().replace("T", " ").slice(0, 19)} UTC. Chips on the page (CG, JUP) link here. Hosts and keys are left out; all calls are made by our server.
+        {jsonHref && (
+          <>
+            {" "}
+            <a href={jsonHref} className="text-exit underline" target="_blank" rel="noopener">
+              Check the maths: this plan as JSON
+            </a>{" "}
+            (rebuilt live, so the numbers move).
+          </>
+        )}
       </p>
       <ol className="mt-4 divide-y divide-line text-small">
         {sources.map((s) => (

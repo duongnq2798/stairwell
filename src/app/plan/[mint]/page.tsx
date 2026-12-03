@@ -79,7 +79,7 @@ function PlanBody({ plan }: { plan: Plan }) {
         <RiskPanel plan={plan} sources={sources} />
       </div>
 
-      <SourcesList sources={plan.sources} generatedAt={plan.generatedAt} />
+      <SourcesList sources={plan.sources} generatedAt={plan.generatedAt} jsonHref={`/api/plan?mint=${t.mint}&raw=${plan.input.amountRaw}&p=${Math.round(plan.input.participation * 100)}`} />
 
       <section aria-labelledby="again" className="pt-4">
         <h2 id="again" className="text-title">
