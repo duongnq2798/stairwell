@@ -73,13 +73,20 @@ body {
 h1,
 h2,
 h3 {
-  text-wrap: balance;
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: -0.015em;
 }
-p {
-  text-wrap: pretty;
+/* In the base layer, so utilities such as whitespace-nowrap and truncate still win over them. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
 }
 
 /* Ledger voice: the machine and the outside world speak in mono, tabular figures. */
