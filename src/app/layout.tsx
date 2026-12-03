@@ -25,9 +25,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="border-b border-line bg-surface">
             <p className="ledger mx-auto flex h-7 max-w-6xl items-center overflow-hidden whitespace-nowrap px-4 text-caption text-muted sm:px-6">
               <span className="hidden sm:inline">Every number links to the API call it came from · Data by CoinGecko API · Quotes by Jupiter · You sign every step ·&nbsp;</span>
-              <span className="truncate sm:hidden">CoinGecko · Jupiter · you sign ·</span>
+              <span className="truncate sm:hidden">Data: CoinGecko · Quotes: Jupiter</span>
               <Link href="/method" className="ml-auto shrink-0 text-exit underline underline-offset-2 sm:ml-1">
-                Method &amp; limits →
+                <span className="hidden sm:inline">Method &amp; limits</span>
+                <span className="sm:hidden">Method</span> →
               </Link>
             </p>
           </div>
