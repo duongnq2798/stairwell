@@ -164,6 +164,45 @@ a {
   }
 }
 
+/* Jump or stairs (home page). The server draws the final picture; while the figure is pending (scripting on,
+   motion allowed) each moving element holds its start pose from --from / --from-o until DropPlayer animates it home.
+   Fail-safe: if the player has not started 2.5 s after the card appears (a script failed or is very late), the start
+   pose is released and the final picture shows. Once the player is alive it sets data-drop="armed" (start pose, no
+   timer) until the chart is in view, then "run" and finally "done". */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .drop[data-drop="pending"] [data-drop-el] {
+    transform: var(--from, none);
+    opacity: var(--from-o, 1);
+    animation: drop-release 1ms 2.5s forwards;
+  }
+  /* The player is alive and waiting for the chart to come into view (e.g. below the fold on a phone): hold the start
+     pose without the fail-safe timer, so the final picture is not shown first and then rewound. */
+  .drop[data-drop="armed"] [data-drop-el] {
+    transform: var(--from, none);
+    opacity: var(--from-o, 1);
+  }
+  /* Replay only once the player is running: until then it could not do anything. */
+  .drop[data-drop="pending"] .drop-replay {
+    visibility: hidden;
+  }
+}
+@keyframes drop-release {
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop-replay {
+    display: none;
+  }
+}
+@media (scripting: none) {
+  .drop-replay {
+    display: none;
+  }
+}
+
 .skeleton {
   background: var(--color-sunk);
   border-radius: 0.5rem;

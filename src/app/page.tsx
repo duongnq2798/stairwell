@@ -2,19 +2,20 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PlanForm } from "@/components/plan-form";
-import { StairsChart } from "@/components/stairs-chart";
+import { DropExample } from "@/components/drop-example";
 import { buildPlan } from "@/lib/build-plan";
 import { DEMO, clock, spokenLength } from "@/lib/demo";
 import { EXAMPLES } from "@/lib/examples";
-import { centsOfDollar, usd } from "@/lib/format";
-import { MAX_SLICES, duration } from "@/lib/plan";
+import { usd } from "@/lib/format";
+import { MAX_SLICES } from "@/lib/plan";
 import type { Plan } from "@/lib/types";
 
 export default function Home() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <section className="grid gap-10 pt-6 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:pt-12">
-        <div>
+      {/* Phones read the intro, then the live example, then the form; wide screens keep the example beside both. */}
+      <section className="grid gap-6 pt-6 sm:gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-x-14 lg:gap-y-8 lg:pt-12">
+        <div className="lg:col-start-1 lg:row-start-1">
           <p className="sign text-exit">Exit planner for Solana tokens</p>
           <h1 className="mt-3 text-h1">Jump, or take the stairs?</h1>
           <p className="mt-5 max-w-[56ch] text-lead text-ink">
@@ -33,14 +34,14 @@ export default function Home() {
             </a>{" "}
             <span className="ledger whitespace-nowrap text-caption text-muted">{clock(DEMO.seconds)}</span>
           </p>
-          <div className="mt-8">
-            <PlanForm />
-          </div>
         </div>
-        <div>
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <Suspense fallback={<ExampleSkeleton />}>
             <LiveExample />
           </Suspense>
+        </div>
+        <div className="lg:col-start-1 lg:row-start-2">
+          <PlanForm />
         </div>
       </section>
 
@@ -115,53 +116,62 @@ async function LiveExample() {
       </div>
     );
   }
-  const jump = plan.options.find((o) => o.slices === 1);
-  const pick = plan.options.find((o) => o.slices === plan.pick) ?? null;
+  const jump = plan.options.find((o) => o.slices === 1) ?? null;
+  const pick = plan.options.find((o) => o.slices === plan.pick && o.proceedsUsd !== null) ?? null;
+  const caption = (
+    <>
+      {plan.verdict.title}.{" "}
+      <Link href={`/plan/${ex.mint}?usd=${ex.usd}&p=10`} className="text-exit underline">
+        Open the full plan
+      </Link>
+    </>
+  );
+  if (!pick) {
+    return (
+      <figure className="rounded-card border border-line bg-surface p-4 sm:p-6">
+        <p className="sign text-muted">
+          Live quote
+          <span aria-hidden="true" className="ml-[0.3em] mr-[0.42em] inline-block size-[3px] -translate-y-[0.15em] rounded-full bg-current align-middle" />
+          <span className="sr-only"> · </span>
+          example
+        </p>
+        <p className="mt-2 text-title font-display font-bold">
+          {usd(ex.usd, { compact: true })} of {ex.symbol}
+        </p>
+        <p className="mt-4 text-small text-ink">
+          Jump, sell it all at once: <span className="ledger text-jump">{jump?.proceedsUsd != null ? usd(jump.proceedsUsd) : "no route"}</span>
+        </p>
+        <figcaption className="mt-3 text-small text-muted">{caption}</figcaption>
+      </figure>
+    );
+  }
   return (
-    <figure className="rounded-card border border-line bg-surface p-4 sm:p-6">
-      <p className="sign text-muted">Live, quoted just now · example size</p>
-      <p className="mt-2 text-title font-display font-bold">
-        {usd(ex.usd, { compact: true })} of {ex.symbol}
-      </p>
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        <div className="rounded-lg bg-jump-soft p-3">
-          <p className="text-caption text-ink">Jump: sell it all at once</p>
-          <p className="ledger mt-1 text-title text-jump">{jump?.proceedsUsd != null ? usd(jump.proceedsUsd) : "no route"}</p>
-          {jump?.costPct != null && jump.costPct > 0 && <p className="text-caption text-muted">loses {centsOfDollar(jump.costPct)}</p>}
-        </div>
-        <div className="rounded-lg bg-exit-soft p-3">
-          <p className="text-caption text-ink">{pick ? `Stairs: ${pick.slices} smaller sales, ${duration(pick.durationHours)}` : "Stairs"}</p>
-          <p className="ledger mt-1 text-title text-exit">{pick?.proceedsUsd != null ? usd(pick.proceedsUsd) : "n/a"}</p>
-          {pick?.costPct != null && (
-            <p className="text-caption text-muted">{pick.costPct > 0 ? `loses ${centsOfDollar(pick.costPct)}` : "pays above the screen price"}, if the price holds</p>
-          )}
-        </div>
-      </div>
-      {pick && (
-        <div className="mt-4">
-          <StairsChart option={pick} screenUsd={plan.position.screenUsd} sigmaHourly={plan.history.sigmaHourly} symbol={ex.symbol} compact />
-        </div>
-      )}
-      <figcaption className="mt-3 text-small text-muted">
-        {plan.verdict.title}.{" "}
-        <Link href={`/plan/${ex.mint}?usd=${ex.usd}&p=10`} className="text-exit underline">
-          Open the full plan
-        </Link>
-      </figcaption>
-    </figure>
+    <DropExample
+      title={`${usd(ex.usd, { compact: true })} of ${ex.symbol}`}
+      jump={jump}
+      pick={pick}
+      screenUsd={plan.position.screenUsd}
+      sigmaHourly={plan.history.sigmaHourly}
+      verdict={caption}
+    />
   );
 }
 
 function ExampleSkeleton() {
+  // Same boxes as DropExample, so the streamed example does not push the form down on phones.
   return (
-    <div className="rounded-card border border-line bg-surface p-6" aria-hidden="true">
-      <div className="skeleton h-4 w-48" />
-      <div className="skeleton mt-3 h-7 w-40" />
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        <div className="skeleton h-20" />
-        <div className="skeleton h-20" />
+    <div className="rounded-card border border-line bg-surface p-4 sm:p-6" aria-hidden="true">
+      <div className="flex h-7 items-center">
+        <div className="skeleton h-4 w-48" />
       </div>
-      <div className="skeleton mt-4 h-44" />
+      <div className="skeleton mt-3 h-7 w-40" />
+      <div className="skeleton mt-2 h-44 sm:mt-3 sm:h-52" />
+      <div className="skeleton mt-1 h-[1.05rem] w-64" />
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="skeleton h-[6.5rem]" />
+        <div className="skeleton h-[6.5rem]" />
+      </div>
+      <div className="skeleton mt-3 h-[2.625rem]" />
     </div>
   );
 }
