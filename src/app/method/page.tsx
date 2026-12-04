@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "How Stairwell measures the jump, the stairs, the pace and the risk, which API call each number comes from, and where the method stops.",
 };
 
-const pctOf = (x: number) => `${Math.round(x * 1000) / 10}%`;
+const pctOf = (x: number) => `${Math.round(x * 10000) / 100}%`; // two decimals: 0.0025 prints 0.25%, not 0.3%
 
 const CALLS: Array<[string, string, string]> = [
   ["CoinGecko", "/onchain/networks/solana/tokens/multi/{mint,wSOL}?include=top_pools", "Price, decimals, 24 h volume and reserves of the token; SOL price for fees"],

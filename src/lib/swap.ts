@@ -9,7 +9,7 @@ import { isValidSolanaAddress, rpc } from "./solana-rpc";
 /**
  * "Step onto solid ground": sell part of a position into USDC.
  * The server only asks Jupiter to build the transaction for the user's own wallet; the user signs and
- * sends it from their wallet. Thin Ice never holds keys or funds.
+ * sends it from their wallet. Stairwell never holds keys or funds.
  */
 
 export const SWAP_SLIPPAGE_BPS = 100;

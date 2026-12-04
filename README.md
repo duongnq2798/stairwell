@@ -68,7 +68,7 @@ All calls are made by the server; the key never reaches the browser. Attribution
 - Risk lab: the swing of the proceeds is σ·√(Σᵢ Σⱼ outᵢ·outⱼ·min(tᵢ, tⱼ)); tests match it to the closed form for equal steps and to a brute-force covariance sum, and check the frontier, the stress move and that the seeded simulation is repeatable.
 - Report card: (1 − shortfall) = (1 − impact) × (1 + market move) holds exactly and is tested, with the VWAP, the candle lookup (a quiet minute takes the last close, within 6 hours) and the grade bands.
 - Auto-run: the deposit check is tested on real transactions built with `@solana/web3.js`, including a deposit split to a stranger, a hidden token approval, SOL sent elsewhere, a destination hidden in a lookup table and an inflated priority fee.
-- The replay, pace, pool choice, volume sums, break-even, verdict rules, chart geometry, calendar file and the local step ledger are unit-tested too (`pnpm test`, 97 tests).
+- The replay, pace, pool choice, volume sums, break-even, verdict rules, chart geometry, calendar file and the local step ledger are unit-tested too (`pnpm test`, 135 tests).
 - Limits are listed on `/method`: quotes are snapshots and assume the pools refill between steps; pool refill speed, other sellers and news are not modelled; history includes its own trend and is not a forecast; hourly prices can't see swings inside an hour.
 
 ## Run it
