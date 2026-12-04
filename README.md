@@ -23,7 +23,7 @@ Found live on 3 Dec 2026 at about 09:20 UTC, as in the demo video (quotes move, 
 > Built for **Long Tail**, a Solana hackathon by CoinGecko API × Superteam (1–15 Dec 2026), **Trading & Financial Markets** track. All code was written from 3 Dec 2026. It shares a few helper files with the same author's other entries (the CoinGecko client, the Jupiter quote and swap builders, Wallet Standard connect); the product, its planner, pages and repo are separate.
 
 - **Live:** https://stairwell-phi.vercel.app
-- **Demo video (2:56):** https://stairwell-phi.vercel.app/demo.mp4
+- **Demo video (2:56, with voice-over):** https://youtu.be/DkkooaMxBkI (also on the site: https://stairwell-phi.vercel.app/demo.mp4)
 
 | | |
 |---|---|
