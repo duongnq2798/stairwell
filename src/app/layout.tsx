@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: "Stairwell: jump or take the stairs out of a Solana position",
   description:
     "Plan the exit from a Solana token position. Stairwell quotes selling it all at once and in every number of steps on Jupiter, paces the steps by CoinGecko volume, and shows how far the price could move while you sell.",
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
