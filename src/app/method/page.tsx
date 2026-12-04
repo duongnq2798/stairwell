@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GLOSSARY } from "@/lib/glossary";
-import { BASE_FEE_LAMPORTS, CLOSE_CALL_FLOOR, KNEE_TOLERANCE, MIN_GAP_HOURS, MIN_SLICE_USD, PRIORITY_CAP_LAMPORTS, SLICE_LADDER } from "@/lib/plan";
+import { BASE_FEE_LAMPORTS, CLOSE_CALL_FLOOR, KNEE_TOLERANCE, MAX_SLICES, MIN_GAP_HOURS, MIN_SLICE_USD, PRIORITY_CAP_LAMPORTS, SLICE_LADDER } from "@/lib/plan";
 
 export const metadata: Metadata = {
   title: "Method and limits · Stairwell",
@@ -58,7 +58,7 @@ export default function Method() {
 
       <Section title="The stairs">
         <p>
-          The same position split into {SLICE_LADDER.slice(1, 5).join(", ")}… up to {SLICE_LADDER[SLICE_LADDER.length - 1]} equal steps, stopping before a step is worth less
+          The same position split into {SLICE_LADDER.slice(1, 5).join(", ")}… up to {MAX_SLICES} equal steps, stopping before a step is worth less
           than ${MIN_SLICE_USD}. For each count we ask Jupiter to quote <em>one</em> step of that exact size and multiply by the number of steps (the last step takes the
           rounding remainder).
         </p>

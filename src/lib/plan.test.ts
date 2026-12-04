@@ -9,6 +9,7 @@ import {
   gapHours,
   hourlySigma,
   median,
+  MAX_SLICES,
   MIN_GAP_HOURS,
   participationOf,
   pickOption,
@@ -56,6 +57,10 @@ describe("sliceCounts", () => {
   });
   it("offers at most 8 options", () => {
     expect(sliceCounts(10_000_000)).toEqual([1, 2, 4, 8, 16, 32, 64, 128]);
+  });
+  it("names the most steps any plan can offer, for the copy on / and /method", () => {
+    expect(MAX_SLICES).toBe(128);
+    expect(Math.max(...sliceCounts(1e15))).toBe(MAX_SLICES);
   });
 });
 

@@ -7,7 +7,7 @@ import { buildPlan } from "@/lib/build-plan";
 import { DEMO, clock, spokenLength } from "@/lib/demo";
 import { EXAMPLES } from "@/lib/examples";
 import { centsOfDollar, usd } from "@/lib/format";
-import { duration } from "@/lib/plan";
+import { MAX_SLICES, duration } from "@/lib/plan";
 import type { Plan } from "@/lib/types";
 
 export default function Home() {
@@ -79,7 +79,7 @@ export default function Home() {
         <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["The jump", "We ask Jupiter what it would pay right now for the whole amount, and compare it with the price on CoinGecko. The gap is what selling at once costs you."],
-            ["The stairs", "The same amount in 2, 4, 8… up to 256 smaller sales, with a live price for each size. Smaller sales push the price down less."],
+            ["The stairs", `The same amount in 2, 4, 8… up to ${MAX_SLICES} smaller sales, with a live price for each size. Smaller sales push the price down less.`],
             ["The pace", "How much of the token trades in a day (30 days of CoinGecko data) sets the wait between sales, so each one is small next to everyone else's trading."],
             ["The risk", "90 days of hourly CoinGecko prices show how far the price can move while you wait, and how often selling in steps ended worse than selling at once."],
           ].map(([t, d], i) => (

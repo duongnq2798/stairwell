@@ -11,6 +11,8 @@ import type { PlanOption, ReplayStats } from "./types";
 export const SLICE_LADDER = [1, 2, 4, 8, 16, 32, 64, 128, 256] as const;
 export const MIN_SLICE_USD = 20;
 export const MAX_OPTIONS = 8;
+/** The most steps any plan offers (the ladder is cut at MAX_OPTIONS entries). Copy on / and /method uses this. */
+export const MAX_SLICES = SLICE_LADDER[MAX_OPTIONS - 1];
 /** Never plan two slices closer than this: gives arbitrage time to refill the pools between slices. */
 export const MIN_GAP_HOURS = 5 / 60;
 /** Per-slice network cost we charge: base fee + the priority-fee ceiling the swap builder allows (lamports). */
